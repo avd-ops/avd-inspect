@@ -1,0 +1,39 @@
+title = "avd-inspect gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Pre-consolidation synthetic test fixtures (fake JWTs, dummy keys, test strings)"
+condition = "AND"
+commits = [
+  "2974ce159bbbf676343819b977d787e11409a531",
+  "9d98a1c08b4becaff1dae0452bdf8fc8c6bd2767",
+  "f62285073be6d9a1b8eb5c0c09dae37d2e132a46",
+  "2f3af4d68730ba925292ff7db775327e30ff5bc4",
+  "e71108fd85571bada5658e5fca1877f2dca95c93",
+]
+paths = [
+  '''^tests/(FactsLeakGuard|ValidatorHardening|Docx|Rebuild)\.Tests\.ps1$''',
+]
+regexes = [
+  '''^eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.signature123456$''',
+  '''^XYZ987654321$''',
+  '''^eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.abcDEF123456$''',
+  '''^corrupt/ancillary/bomb$''',
+  '''^eyJabc1234567890\.eyJdef1234567890\.sig$''',
+  '''^eyJhbGciOiJSUzI1NiJ9\.eyJzdWIiOiJ4eXoxMjM0NTY3OCJ9\.c2ln$''',
+]
+
+[[allowlists]]
+description = "Pinned 40-char git commit SHA in rebuild/scope.json flagged as sourcegraph-access-token"
+condition = "AND"
+commits = [
+  "e71108fd85571bada5658e5fca1877f2dca95c93",
+]
+paths = [
+  '''^rebuild/scope\.json$''',
+]
+regexes = [
+  '''^2c441569a5d584ac6beb473162ba1f1420caea3e$''',
+]
