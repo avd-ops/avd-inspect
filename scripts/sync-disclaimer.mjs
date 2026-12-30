@@ -1,16 +1,16 @@
 // Syncs user-facing readonly notice blocks from site/assets/disclaimer.json into static portals,
-// interrogate-core.js (plus its sha384 SRI integrity attribute in site/interrogate/index.html),
+// interrogate-core.js (plus sha384 SRI integrity attributes), NOTICE.md, DISCLAIMER.txt,
 // README.md, and llms.txt. Zero dependencies; pure ASCII output.
 // Usage: node scripts/sync-disclaimer.mjs [--check]
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const checkOnly = process.argv.includes('--check');
-const licenseUrl = 'https://github.com/avd-ops/avd-current-state/blob/main/LICENSE';
-const repoUrl = 'https://github.com/avd-ops/avd-current-state';
+const licenseUrl = 'https://github.com/avd-ops/avd-inspect/blob/main/LICENSE';
+const repoUrl = 'https://github.com/avd-ops/avd-inspect';
 
 function fail(message) {
   console.error(`sync-disclaimer: ${message}`);
@@ -117,8 +117,8 @@ const updates = [];
 
 function planUpdate(relPath, transform, requireAscii = true) {
   const fullPath = join(root, relPath);
-  const current = readFileSync(fullPath, 'utf8');
-  const next = transform(current);
+  const current = existsSync(fullPath) ? readFileSync(fullPath, 'utf8') : null;
+  const next = transform(current || '');
   if (requireAscii && /[^\x00-\x7e]/.test(next)) {
     fail(`${relPath}: non-ASCII character detected after sync`);
   }
@@ -164,7 +164,7 @@ planUpdate('site/portal/index.html', (text) => {
     'site/portal/index.html',
     '<!-- shell:disclaimer-footer -->',
     '<!-- /shell:disclaimer-footer -->',
-    `<footer class="disclaimer">${summaryLong} ${warrantyHtml} ${affiliation} ${contributeHtml} <a href="${repoUrl}">avd-current-state on GitHub</a>.</footer>`,
+    `<footer class="disclaimer">${summaryLong} ${warrantyHtml} ${affiliation} ${contributeHtml} <a href="${repoUrl}">avd-inspect on GitHub</a>.</footer>`,
     true,
   );
   return next;
@@ -228,6 +228,36 @@ if (/[^\x00-\x7e]/.test(readmeBody)) {
 planUpdate('llms.txt', (text) =>
   replaceBlock(text, 'llms.txt', '<!-- generated:disclaimer-line begin -->', '<!-- generated:disclaimer-line end -->', llmsBody, false),
 );
+
+// 8. NOTICE.md and DISCLAIMER.txt (embedded in release zip root from profiles.readonly)
+const noticeMd = [
+  '# Notice (profiles.readonly)',
+  '',
+  `**${d.summaryLong}**`,
+  '',
+  `- ${d.affiliation}`,
+  `- ${d.scope}`,
+  `- ${d.warranty}`,
+  `- ${d.dataHandling}`,
+  `- ${d.dataHandlingUnredacted}`,
+  `- ${d.contribute} (${d.contributeUrl})`,
+  '',
+].join('\n');
+planUpdate('NOTICE.md', () => noticeMd);
+
+const disclaimerTxt = [
+  d.summaryLong,
+  '',
+  d.oneLine,
+  d.affiliation,
+  d.scope,
+  d.warranty,
+  d.dataHandling,
+  d.dataHandlingUnredacted,
+  `${d.contribute} ${d.contributeUrl}`,
+  '',
+].join('\n');
+planUpdate('DISCLAIMER.txt', () => disclaimerTxt);
 
 const drifted = updates.filter((u) => u.next !== u.current);
 if (checkOnly) {

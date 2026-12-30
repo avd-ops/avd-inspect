@@ -1,0 +1,154 @@
+{
+  "schema": "avd-inspect-standards-manifest/v1",
+  "description": "Vendored digest-pinned standards schema and compat fixture subset for avd-inspect (zero runtime coupling to avd-toolkit).",
+  "upstream": "https://github.com/avd-ops/avd-toolkit",
+  "upstreamSubpath": "standards",
+  "release": "v5.12.0",
+  "commit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+  "files": {
+    "schemas/assess-method.schema.json": {
+      "sha256": "24632b2cab478a2c686392e2310c027bb13d3375a6cb5edad1caaa47cc3e7b53",
+      "bytes": 10093,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/assess-method.schema.json"
+    },
+    "schemas/assessment.schema.json": {
+      "sha256": "05b04f5f4cae92d2795f54a4b5be7910b7ec05545c60c1bc4fb0bafa7a7bbf15",
+      "bytes": 13622,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/assessment.schema.json"
+    },
+    "schemas/assessment-review.schema.json": {
+      "sha256": "9a73626621afecff3fe95ac9f84158c4d912cbf744ea51e181e04c5cfac949de",
+      "bytes": 3856,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/assessment-review.schema.json"
+    },
+    "schemas/check-catalog.schema.json": {
+      "sha256": "7d04ba2eeb4333104ca3ba45f5a8548407c3ca5fa7af47ae73a3dda411c0ccb4",
+      "bytes": 12927,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/check-catalog.schema.json"
+    },
+    "schemas/current-state-facts.schema.json": {
+      "sha256": "596cca36c0099e3d08785ec3507898b6df5e2c7deb765cc2e2d54232795c3bda",
+      "bytes": 40791,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/current-state-facts.schema.json"
+    },
+    "schemas/intake.schema.json": {
+      "sha256": "fa602fc39aae9154adc62ae42ae4f56a0019f64cbc7384be557eb27d3e3d84d0",
+      "bytes": 20097,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/intake.schema.json"
+    },
+    "schemas/intake-v2.schema.json": {
+      "sha256": "28f07c402d4de2cc865fe480534c333e3fa498e4602c19984a9c58063e5b3f80",
+      "bytes": 21650,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/intake-v2.schema.json"
+    },
+    "schemas/interrogation-bundle-v2.schema.json": {
+      "sha256": "0929f9d35686510a066c12cdfe1491bdc8b7adf4fb637d23fc149670d3539caa",
+      "bytes": 5194,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/interrogation-bundle-v2.schema.json"
+    },
+    "schemas/measured-usage.schema.json": {
+      "sha256": "455a4ec78bde90685a39fed6ce81a3df6408d20df8a3ecb6c1144fffae2f658b",
+      "bytes": 6048,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/measured-usage.schema.json"
+    },
+    "schemas/remediation-plan.schema.json": {
+      "sha256": "e6eac145014877abffe652d9373972427d64d24f346b27dd37a711e98fba6ed7",
+      "bytes": 5884,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/remediation-plan.schema.json"
+    },
+    "schemas/security-posture.schema.json": {
+      "sha256": "fb68224700ea8be651a7f32f54d70acc181c7a53f98b04b38c919bd74973ed24",
+      "bytes": 3853,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/security-posture.schema.json"
+    },
+    "schemas/threat-register.schema.json": {
+      "sha256": "656df4b1ccc815284bbf21513aa241171d54e3b18c6a15df05b552990d941225",
+      "bytes": 15712,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/threat-register.schema.json"
+    },
+    "schemas/vm-skus.schema.json": {
+      "sha256": "ed844414f866cfe7ffd894b045e4d017f1c3f62cf5611c831a3322a2cfec13e9",
+      "bytes": 2125,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/vm-skus.schema.json"
+    },
+    "schemas/workload-plan.schema.json": {
+      "sha256": "b59a82822fd5ed9bb7f71f8e08f633fbf7da82d77db3033959006a10a026fb38",
+      "bytes": 29730,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/schemas/workload-plan.schema.json"
+    },
+    "examples/assessment.example.json": {
+      "sha256": "0a6d93e29f74516340faaf55eed4f7d4c541e7a6d3ca86dbcf3bd1644f767bcf",
+      "bytes": 3329,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/examples/assess/assessment.example.json"
+    },
+    "examples/workload-plan.example.json": {
+      "sha256": "b371e1305f6de9de050b75ffdda1818a6c2cf0ca8fb3237a0aa35332d7ce0a9f",
+      "bytes": 2557,
+      "originCommit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
+      "originPath": "contracts/examples/assess/workload-plan.example.json"
+    },
+    "schemas/intake.v1.schema.json": {
+      "sha256": "5e07f4dc10eaf7da32f2a7af3a7a84272999518b8c93193fb33c792bc6d6cd43",
+      "bytes": 3252,
+      "originCommit": "09bc9c449494db639ad083eaea6dd7d215250e52",
+      "originPath": "contracts/schemas/intake.schema.json"
+    },
+    "examples/intake.v1.example.json": {
+      "sha256": "5125714677c7b3d07626974c011ce5ad066d111f49d76601812c34b7c3934f07",
+      "bytes": 413,
+      "originCommit": "09bc9c449494db639ad083eaea6dd7d215250e52",
+      "originPath": "contracts/examples/assess/intake.example.json"
+    },
+    "schemas/assessment.v1.schema.json": {
+      "sha256": "0d8e763a84f726a5dc37f8fbe8f01d7d16b21149b0d784ee2efb5c85cc239c7e",
+      "bytes": 5626,
+      "originCommit": "99ee1741e2b7c076735f59ee8ef3a0ddc1bd64b9",
+      "originPath": "contracts/schemas/assessment.schema.json"
+    },
+    "schemas/assessment-review.v1.schema.json": {
+      "sha256": "c5e3b45ca60c2647f0caa942564d9bcc88edbe7f1f66759b343a6a661a170cea",
+      "bytes": 3779,
+      "originCommit": "99ee1741e2b7c076735f59ee8ef3a0ddc1bd64b9",
+      "originPath": "contracts/schemas/assessment-review.schema.json"
+    },
+    "examples/assessment.v1.example.json": {
+      "sha256": "5eacd525c2021d5aa501bbbc6adb75e77c476f31a0deed95bd313898f8b8399a",
+      "bytes": 2224,
+      "originCommit": "99ee1741e2b7c076735f59ee8ef3a0ddc1bd64b9",
+      "originPath": "contracts/examples/assess/assessment.example.json"
+    },
+    "schemas/assessment.v1-plan.schema.json": {
+      "sha256": "113d355e5a3d1ae35b921e817a8395cfb192e3a96410c772440c04f76cfbc3bf",
+      "bytes": 7170,
+      "originCommit": "0682312d60185074756537caab7fc2856f84923c",
+      "originPath": "contracts/schemas/assessment.schema.json"
+    },
+    "schemas/assessment-review.v1-plan.schema.json": {
+      "sha256": "9a73626621afecff3fe95ac9f84158c4d912cbf744ea51e181e04c5cfac949de",
+      "bytes": 3856,
+      "originCommit": "0682312d60185074756537caab7fc2856f84923c",
+      "originPath": "contracts/schemas/assessment-review.schema.json"
+    },
+    "schemas/remediation-plan.v1-plan.schema.json": {
+      "sha256": "e6eac145014877abffe652d9373972427d64d24f346b27dd37a711e98fba6ed7",
+      "bytes": 5884,
+      "originCommit": "0682312d60185074756537caab7fc2856f84923c",
+      "originPath": "contracts/schemas/remediation-plan.schema.json"
+    }
+  }
+}

@@ -2,7 +2,7 @@ name: pages
 
 # Publishes minimal static redirect stubs (dist/pages) pointing to https://avd-ops.app.
 # GitHub Pages ignores _headers and <meta> CSP ignores frame-ancestors, so the interactive
-# portal is served from header-capable hosts and shipped offline in avd-current-state-toolkit.zip.
+# portal is served from header-capable hosts and shipped offline in avd-inspect-vX.Y.Z.zip.
 # site/portal/ remains intact in git for hygiene.yml notice-files and offline tests.
 # Rollback: revert the commit that introduced Build-GhPagesStub.mjs or re-run a prior pages workflow run.
 on:
@@ -15,8 +15,7 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: pages

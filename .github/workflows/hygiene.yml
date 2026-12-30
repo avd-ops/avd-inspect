@@ -12,7 +12,7 @@ permissions: {}
 
 jobs:
   hygiene:
-    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@f4eb624de3e5d63550c72e4076cac3418f75007f # main
+    uses: avd-ops/avd-ops/.github/workflows/reusable-hygiene.yml@0d35793ce98474b78ec8d53bc75b1a4789f43865 # main
     permissions:
       contents: read
     with:
@@ -22,7 +22,7 @@ jobs:
       check-workflows: true
       check-ps-help: true
       notice-profile: 'readonly'
-      notice-files: 'README.md,llms.txt,site/index.html,site/portal/index.html,site/status/index.html,site/interrogate/index.html,examples/sample-*.html'
-      tools-ref: 'f4eb624de3e5d63550c72e4076cac3418f75007f'
+      notice-files: 'README.md,llms.txt,NOTICE.md,DISCLAIMER.txt,site/index.html,site/portal/index.html,site/status/index.html,site/interrogate/index.html,examples/sample-*.html'
+      tools-ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'
       ps-entry-points: ''
       report-files: 'examples/sample-*.html'

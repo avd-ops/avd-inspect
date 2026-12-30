@@ -9,14 +9,13 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   docs:
     permissions:
       contents: read
-    uses: avd-ops/avd-ops/.github/workflows/reusable-docs-check.yml@ec800deafe37127109536de2cf96e19a1e45d172 # main
+    uses: avd-ops/avd-ops/.github/workflows/reusable-docs-check.yml@0d35793ce98474b78ec8d53bc75b1a4789f43865 # main
     with:
-      repo-name: avd-current-state
-      brain-ref: ec800deafe37127109536de2cf96e19a1e45d172
+      repo-name: avd-inspect
+      brain-ref: 0d35793ce98474b78ec8d53bc75b1a4789f43865

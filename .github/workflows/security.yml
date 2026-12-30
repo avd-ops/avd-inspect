@@ -13,7 +13,7 @@ permissions: {}
 
 jobs:
   gates:
-    uses: avd-ops/avd-ops/.github/workflows/reusable-security.yml@579d561ab6e31aa2ffb881c1b62384de6c42bfe9 # main
+    uses: avd-ops/avd-ops/.github/workflows/reusable-security.yml@0d35793ce98474b78ec8d53bc75b1a4789f43865 # main
     permissions:
       contents: read
       pull-requests: read
@@ -27,5 +27,5 @@ jobs:
       npm-audit: true
       pip-audit: true
       dependency-review: true
-      # GitHub CodeQL Default Setup is already active on avd-current-state.
+      # GitHub CodeQL Default Setup is configured on avd-inspect.
       codeql-languages: ''

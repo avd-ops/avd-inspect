@@ -1,0 +1,119 @@
+name: Release avd-inspect
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions: {}
+
+concurrency:
+  group: release-inspect-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, verify, attest, and publish avd-inspect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      PIP_NO_CACHE_DIR: '1'
+      npm_config_update_notifier: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Verify strict 3-part SemVer tag and main ancestry
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "RESULT FAIL $TAG is not strict 3-part SemVer (vMAJOR.MINOR.PATCH)"; exit 1; }
+          git fetch --no-tags origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "RESULT FAIL $TAG is not an ancestor of origin/main"; exit 1; }
+          echo "RESULT PASS $TAG is a valid 3-part SemVer tag on origin/main"
+
+      - name: Run offline read-only guard, portal, and disclaimer checks (--no-cache)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          node --no-compilation-cache scripts/sync-disclaimer.mjs --check
+          if ($LASTEXITCODE -ne 0) { throw "sync-disclaimer --check failed ($LASTEXITCODE)" }
+          node --no-compilation-cache --test "tests/portal/*.test.mjs"
+          if ($LASTEXITCODE -ne 0) { throw "portal node tests failed ($LASTEXITCODE)" }
+          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99
+          Invoke-Pester -Path ./tests/ReadOnlyGuard.Tests.ps1, ./tests/LocalCollector.Tests.ps1 -CI -Output Detailed
+
+      - name: Build local collector, allowlist release ZIP, and verify profiles.readonly
+        env:
+          TAG: ${{ github.ref_name }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zipPath = "dist/avd-inspect-$env:TAG.zip"
+          $localRes = & ./scripts/Build-AvdLocalRelease.ps1 -OutputPath dist/avd_current_state_local.ps1
+          Write-Host "Built $($localRes.OutputPath) ($($localRes.Sha256))"
+          $packed = & ./scripts/Build-AvdToolkitRelease.ps1 -StageDir dist/toolkit -ZipPath $zipPath -LocalScriptPath dist/avd_current_state_local.ps1
+          Write-Host "Packed $($packed.ZipPath) ($($packed.ZipSha256), $($packed.FileCount) files)"
+          node --no-compilation-cache scripts/verify-release-notice.mjs --stage-dir dist/toolkit --zip $zipPath
+          if ($LASTEXITCODE -ne 0) { throw "verify-release-notice failed ($LASTEXITCODE)" }
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/avd-inspect-${{ github.ref_name }}.zip
+            dist/avd_current_state_local.ps1
+
+      - name: Scan release notes and publish unsigned, SLSA/provenance-attested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP_NAME="avd-inspect-$TAG.zip"
+          cat > release-notes.md <<EOF
+          Release artifacts are **unsigned, SLSA/provenance-attested (\`$0/mo\`)** with SHA-256 checksums and an embedded \`profiles.readonly\` notice (\`NOTICE.md\` / \`DISCLAIMER.txt\`).
+
+          Verify provenance before extracting:
+          \`\`\`bash
+          gh attestation verify "$ZIP_NAME" --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+          sha256sum -c "$ZIP_NAME.sha256"
+          \`\`\`
+
+          EOF
+          gh api "repos/$GH_REPO/releases/generate-notes" -f "tag_name=$TAG" --jq '.body' >> release-notes.md
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          text = Path('release-notes.md').read_text(encoding='utf-8')
+          tokens = ['ai' + '-brain', 'm' + 'e2', 'avd-' + 'sandbox', 'avd-' + 'research']
+          prefixes = ['gh' + 'p_', 'gh' + 'o_', 'github_' + 'pat_', 'AK' + 'IA']
+          guid_pat = r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+          banned = re.compile(r'(?:\b(?:' + '|'.join(tokens) + r')\b|' + '|'.join(prefixes) + '|' + guid_pat + ')', re.I)
+          if banned.search(text):
+              raise SystemExit('RESULT FAIL release notes matched banned/leak pattern')
+          bidi_or_invis = re.compile(r'[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]')
+          if bidi_or_invis.search(text):
+              raise SystemExit('RESULT FAIL release notes contain bidi or invisible control characters')
+          print('RESULT PASS release notes scanned cleanly')
+          PY
+          gh release create "$TAG" \
+            "dist/$ZIP_NAME" \
+            "dist/$ZIP_NAME.sha256" \
+            dist/avd_current_state_local.ps1 \
+            dist/avd_current_state_local.ps1.sha256 \
+            --draft --verify-tag --title "$TAG" --notes-file release-notes.md
+          gh release edit "$TAG" --draft=false

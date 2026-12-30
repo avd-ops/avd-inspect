@@ -84,7 +84,7 @@ test('no request to another site: every src and stylesheet is local, SRI pinned,
   assert.doesNotMatch(pTheme, /applyAdopter|PALETTES|FONTS|createElement\(\s*['"]style['"]\s*\)|customCss|wireCustomizer/, 'portal-theme.js must be CSP-safe');
   assert.doesNotMatch(read('site/portal/portal.js'), /localStorage\.setItem\(\s*['"]avdcs-portal-v1['"]/, 'portal.js must not persist avdcs-portal-v1');
   const urls = [...read('site/portal/assess-core.js').matchAll(/https?:\/\/[^\s'"`]+/g)].map((m) => m[0]);
-  assert.deepEqual([...new Set(urls)].sort(), ['https://github.com/avd-ops/avd-current-state', 'https://github.com/avd-ops/avd-current-state.git'], 'only allowlisted repo URLs in assess-core.js');
+  assert.deepEqual([...new Set(urls)].sort(), ['https://github.com/avd-ops/avd-inspect', 'https://github.com/avd-ops/avd-inspect.git'], 'only allowlisted repo URLs in assess-core.js');
 });
 
 test('American English and ASCII in the page and the scripts', () => {
@@ -220,4 +220,48 @@ test('the status dashboard parses C11+C21+C25 contracts and provides the lab bun
   assert.match(js, /avd-current-state-facts\/v1/);
   assert.match(js, /avd-assessment\/v1/);
   assert.match(js, /avd-status-bundle\/v1/);
+});
+
+test('portal.js and status.js refuse to boot on *.github.io', async () => {
+  const vm = await import('node:vm');
+  const { createRequire } = await import('node:module');
+  const statusMod = createRequire(import.meta.url)('../../site/status/status.js');
+  assert.equal(statusMod.isGithubPagesHost('avd-ops.github.io'), true);
+  assert.equal(statusMod.isGithubPagesHost('AVD-OPS.GITHUB.IO'), true);
+  assert.equal(statusMod.isGithubPagesHost('avd-ops.app'), false);
+
+  function makeFakeBody() {
+    const body = { firstChild: null, children: [], append(n) { this.children.push(n); }, appendChild(n) { this.children.push(n); }, removeChild() {} };
+    return body;
+  }
+
+  // Verify portal.js halts early on *.github.io without calling AssessCore.setSource
+  let setSourceCalled = false;
+  const portalBody = makeFakeBody();
+  vm.runInNewContext(read('site/portal/portal.js'), {
+    location: { hostname: 'avd-ops.github.io' },
+    document: {
+      body: portalBody,
+      createElement: (tag) => ({ tag, className: '', textContent: '', append(...args) { this.children = args; } })
+    },
+    window: { AssessCore: { setSource() { setSourceCalled = true; } } }
+  });
+  assert.equal(setSourceCalled, false, 'portal.js must halt before booting AssessCore on *.github.io');
+  assert.equal(portalBody.children.length, 1);
+  assert.match(portalBody.children[0].children[1].textContent, /refuses to boot on \*\.github\.io/);
+
+  // Verify status.js halts early on *.github.io without booting DOM listeners
+  const statusBody = makeFakeBody();
+  let getElementCalled = false;
+  vm.runInNewContext(read('site/status/status.js'), {
+    location: { hostname: 'avd-ops.github.io' },
+    document: {
+      body: statusBody,
+      getElementById: () => { getElementCalled = true; return null; },
+      createElement: (tag) => ({ tag, className: '', textContent: '', children: [], appendChild(n) { this.children.push(n); } })
+    }
+  });
+  assert.equal(getElementCalled, false, 'status.js must halt before initDom on *.github.io');
+  assert.equal(statusBody.children.length, 1);
+  assert.match(statusBody.children[0].children[1].textContent, /refuses to boot on \*\.github\.io/);
 });

@@ -1814,3 +1814,32 @@ test('PR #547 engine parity regressions: EXACT_DOLLAR_KEYS, case-folded ps*, ANF
   assert.ok(shcPlan.tcoDisclosure.excludedMeters.includes('automatedHostPool:keepOneOrphanHosts'));
   assert.ok(shcPlan.tcoDisclosure.unknownMeters.length > 0);
 });
+
+test('interrogate-ui.js refuses to boot on *.github.io', () => {
+  assert.equal(ui.isGithubPagesHost('avd-ops.github.io'), true);
+  assert.equal(ui.isGithubPagesHost('AVD-OPS.GITHUB.IO'), true);
+  assert.equal(ui.isGithubPagesHost('avd-ops.app'), false);
+
+  const body = { firstChild: null, children: [], appendChild(n) { this.children.push(n); }, removeChild() {} };
+  let addListenerCalled = false;
+  vm.runInNewContext(read('site/interrogate/interrogate-ui.js'), {
+    location: { hostname: 'avd-ops.github.io' },
+    document: {
+      body,
+      getElementById: () => null,
+      createElement: (tag) => ({ tag, className: '', textContent: '', children: [], appendChild(n) { this.children.push(n); } })
+    },
+    window: {
+      addEventListener: () => { addListenerCalled = true; },
+      InterrogationPackPin: {},
+      InterrogationPackData: {},
+      PricingCatalogPin: {},
+      PricingCatalogData: {},
+      InterrogateCore: ig,
+      WorkloadPlanCore: wp
+    }
+  });
+  assert.equal(addListenerCalled, false, 'interrogate-ui.js must halt before wiring events on *.github.io');
+  assert.equal(body.children.length, 1);
+  assert.match(body.children[0].children[1].textContent, /refuses to boot on \*\.github\.io/);
+});

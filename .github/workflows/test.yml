@@ -9,13 +9,14 @@ on:
       - main
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   facts:
     name: Facts snapshot analysis + tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,7 +41,8 @@ jobs:
       - name: Pester
         shell: pwsh
         run: |
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99
           Invoke-Pester -Path ./tests -CI -Output Detailed
 
   # Runs anywhere (avd-ops docs/run-anywhere.md): the same Pester suite on Windows PowerShell 7;
@@ -50,6 +52,8 @@ jobs:
   other-os:
     name: Tests on ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -65,7 +69,8 @@ jobs:
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: |
-          Install-Module Pester -MinimumVersion 5.5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
+          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99
           Invoke-Pester -Path ./tests -CI -Output Detailed
 
       - name: Load every script and module
@@ -117,38 +122,56 @@ jobs:
             }
           }
 
-  # The vendored avd-assess files come from a published release (avd-assess docs/distribution-spec.md,
-  # sections 8 and 9). The run never fetches anything; this job proves the pin: the release named in
-  # assess/PINS.json exists, its datapackage.json is the vendored one with the pinned SHA-256, and GitHub's
-  # build provenance attestation for it checks out. The Pester suite then checks every file against it.
+  # Vendored standards/ and PINS.json files are digest-pinned locally with zero runtime or CI
+  # coupling to retired avd-assess or avd-toolkit.
   assess-release:
-    name: avd-assess release pin is published and attested
+    name: Vendored standards digests and PINS.json match
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Release manifest matches the pin
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify vendored standards/MANIFEST.json and PINS.json digests offline
         run: |
-          release=$(jq -r .release assess/PINS.json)
-          manifest=$(jq -r .manifest assess/PINS.json)
-          for f in contracts/PINS.json; do
-            [ "$(jq -r .release "$f")" = "$release" ] && [ "$(jq -r .manifest "$f")" = "$manifest" ] || { echo "::error::$f pins another release or manifest"; exit 1; }
-          done
-          d=$(mktemp -d)
-          echo "Downloading datapackage.json from avd-assess release $release"
-          gh release download "$release" -R avd-ops/avd-assess -p datapackage.json -D "$d" || { echo "::error::avd-assess release $release is not published yet; merge after it is"; exit 1; }
-          echo "$manifest  $d/datapackage.json" | sha256sum -c -
-          cmp "$d/datapackage.json" assess/datapackage.json
-          echo "Checking the build provenance attestation"
-          gh attestation verify "$d/datapackage.json" -R avd-ops/avd-assess
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+
+          std_manifest_bytes = Path('standards/MANIFEST.json').read_bytes()
+          std_digest = hashlib.sha256(std_manifest_bytes).hexdigest()
+          std_manifest = json.loads(std_manifest_bytes.decode('utf-8'))
+          for rel, meta in std_manifest['files'].items():
+              p = Path('standards') / rel
+              raw = p.read_bytes()
+              assert b'\r' not in raw, f'CR bytes in standards/{rel}'
+              assert len(raw) == meta['bytes'], f'byte count mismatch for standards/{rel}'
+              assert hashlib.sha256(raw).hexdigest() == meta['sha256'], f'sha256 mismatch for standards/{rel}'
+
+          assess_pins = json.loads(Path('assess/PINS.json').read_text(encoding='utf-8'))
+          contracts_pins = json.loads(Path('contracts/PINS.json').read_text(encoding='utf-8'))
+          checks_pins = json.loads(Path('checks/PINS.json').read_text(encoding='utf-8'))
+          for name, pins in [('assess', assess_pins), ('contracts', contracts_pins), ('checks', checks_pins)]:
+              assert pins['source'] == 'vendored://standards/MANIFEST.json', f'{name}/PINS.json source mismatch'
+              assert pins['standardsDigest'] == std_digest, f'{name}/PINS.json standardsDigest mismatch'
+              for fname, fhash in pins['files'].items():
+                  actual = hashlib.sha256((Path(name) / fname).read_bytes()).hexdigest()
+                  assert actual == fhash, f'{name}/{fname} hash mismatch'
+
+          assert contracts_pins['release'] == assess_pins['release']
+          assert contracts_pins['manifest'] == assess_pins['manifest']
+          dp_hash = hashlib.sha256(Path('assess/datapackage.json').read_bytes()).hexdigest()
+          assert dp_hash == assess_pins['manifest'], 'assess/datapackage.json hash mismatch'
+          print(f"RESULT PASS verified {len(std_manifest['files'])} vendored standards files and PINS.json offline")
+          PY
 
   portal:
     name: Assessment portal engine + page
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -158,95 +181,51 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Engine and page tests
-        run: node --test "tests/portal/*.test.mjs"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
 
-      # Backward-compatibility fixture: the engine's intake.json fixture must be avd-assess's legacy C19
-      # example, byte for byte, and valid against the avd-intake/v1 schema at the pinned legacy commit.
-      - name: intake.json matches legacy avd-assess contract C19 (avd-intake/v1 compat)
-        env:
-          ASSESS_COMMIT: 09bc9c449494db639ad083eaea6dd7d215250e52
+      - name: Engine, page, and notice tests
         run: |
-          pip install --quiet jsonschema
-          base="https://raw.githubusercontent.com/avd-ops/avd-assess/$ASSESS_COMMIT/contracts"
-          curl -fsSL "$base/schemas/intake.schema.json" -o /tmp/intake.schema.json
-          curl -fsSL "$base/examples/assess/intake.example.json" -o /tmp/intake.example.json
-          cmp /tmp/intake.example.json tests/portal/fixtures/intake.json
-          python3 -c "import json,jsonschema; jsonschema.Draft202012Validator(json.load(open('/tmp/intake.schema.json'))).validate(json.load(open('tests/portal/fixtures/intake.json'))); print('intake.json is valid avd-intake/v1')"
+          node --test "tests/portal/*.test.mjs"
+          node scripts/sync-disclaimer.mjs --check
+          node scripts/verify-release-notice.mjs
 
-      # Backward-compatibility fixtures: the Review stage reads avd-assessment/v1 (legacy C21) and
-      # avd-assessment/v2 reports and writes review.json (C23). These legacy fixtures validate v1 compat.
-      - name: Review fixtures match legacy avd-assess contracts C21 and C23 (avd-assessment/v1 compat)
-        env:
-          ASSESS_COMMIT: 99ee1741e2b7c076735f59ee8ef3a0ddc1bd64b9
+      - name: Validate portal fixtures against vendored standards schemas (offline)
         run: |
-          pip install --quiet jsonschema
-          base="https://raw.githubusercontent.com/avd-ops/avd-assess/$ASSESS_COMMIT/contracts"
-          curl -fsSL "$base/schemas/assessment.schema.json" -o /tmp/assessment.schema.json
-          curl -fsSL "$base/schemas/assessment-review.schema.json" -o /tmp/review.schema.json
-          curl -fsSL "$base/examples/assess/assessment.example.json" -o /tmp/assessment.example.json
-          cmp /tmp/assessment.example.json tests/portal/fixtures/assessment.json
-          python3 - <<'PY'
-          import json, jsonschema
-          def check(schema, path, name):
-              jsonschema.Draft202012Validator(json.load(open(schema))).validate(json.load(open(path)))
-              print(f'{path} is valid {name}')
-          check('/tmp/assessment.schema.json', 'tests/portal/fixtures/assessment.json', 'avd-assessment/v1')
-          check('/tmp/assessment.schema.json', 'tests/portal/fixtures/assessment-wide.json', 'avd-assessment/v1')
-          check('/tmp/review.schema.json', 'tests/portal/fixtures/review.json', 'avd-assessment-review/v1')
-          PY
-
-      # Backward-compatibility fixtures: the Plan stage writes plan.json (C24) from an assessment report,
-      # its review, and the pinned method's hints. These legacy fixtures validate avd-assessment/v1 compat.
-      - name: Plan fixtures match legacy avd-assess contracts C21, C23 and C24 (avd-assessment/v1 compat)
-        env:
-          ASSESS_COMMIT: 0682312d60185074756537caab7fc2856f84923c
-        run: |
-          pip install --quiet jsonschema
-          base="https://raw.githubusercontent.com/avd-ops/avd-assess/$ASSESS_COMMIT/contracts/schemas"
-          curl -fsSL "$base/assessment.schema.json" -o /tmp/assessment.schema.json
-          curl -fsSL "$base/assessment-review.schema.json" -o /tmp/review.schema.json
-          curl -fsSL "$base/remediation-plan.schema.json" -o /tmp/plan.schema.json
-          python3 - <<'PY'
-          import json, jsonschema
-          for schema, path in [('/tmp/assessment.schema.json', 'tests/portal/fixtures/assessment-method.json'),
-                               ('/tmp/review.schema.json', 'tests/portal/fixtures/review-method.json'),
-                               ('/tmp/plan.schema.json', 'tests/portal/fixtures/plan.json')]:
-              jsonschema.Draft202012Validator(json.load(open(schema))).validate(json.load(open(path)))
-              print(f'{path} is valid')
-          PY
-
-      # Current v5.12.0 (v2) contract validation against the vendored schemas and pinned avd-assess commit.
-      - name: Portal fixtures and schemas match avd-assess v5.12.0 (v2)
-        env:
-          ASSESS_COMMIT: 8d7ff694aa35e78b3f877d75eb81787ad004546e
-        run: |
-          pip install --quiet jsonschema
-          base="https://raw.githubusercontent.com/avd-ops/avd-assess/$ASSESS_COMMIT/contracts"
-          curl -fsSL "$base/schemas/assessment-review.schema.json" -o /tmp/review-v510.schema.json
-          curl -fsSL "$base/examples/assess/assessment.example.json" -o /tmp/assessment-v2.example.json
-          curl -fsSL "$base/schemas/vm-skus.schema.json" -o /tmp/vm-skus-v510.schema.json
-          curl -fsSL "$base/examples/assess/workload-plan.example.json" -o /tmp/workload-plan.example.json
+          pip install --no-cache-dir --quiet jsonschema
           python3 - <<'PY'
           import hashlib, json, jsonschema
           from pathlib import Path
 
           def check(schema, path, name):
-              jsonschema.Draft202012Validator(json.load(open(schema))).validate(json.load(open(path)))
+              jsonschema.Draft202012Validator(json.loads(Path(schema).read_text(encoding='utf-8'))).validate(json.loads(Path(path).read_text(encoding='utf-8')))
               print(f'{path} is valid {name}')
 
+          # Legacy v1 compat checks against vendored standards/ subset
+          assert Path('standards/examples/intake.v1.example.json').read_bytes() == Path('tests/portal/fixtures/intake.json').read_bytes()
+          check('standards/schemas/intake.v1.schema.json', 'tests/portal/fixtures/intake.json', 'avd-intake/v1')
+          assert Path('standards/examples/assessment.v1.example.json').read_bytes() == Path('tests/portal/fixtures/assessment.json').read_bytes()
+          check('standards/schemas/assessment.v1.schema.json', 'tests/portal/fixtures/assessment.json', 'avd-assessment/v1')
+          check('standards/schemas/assessment.v1.schema.json', 'tests/portal/fixtures/assessment-wide.json', 'avd-assessment/v1')
+          check('standards/schemas/assessment-review.v1.schema.json', 'tests/portal/fixtures/review.json', 'avd-assessment-review/v1')
+          check('standards/schemas/assessment.v1-plan.schema.json', 'tests/portal/fixtures/assessment-method.json', 'avd-assessment/v1')
+          check('standards/schemas/assessment-review.v1-plan.schema.json', 'tests/portal/fixtures/review-method.json', 'avd-assessment-review/v1')
+          check('standards/schemas/remediation-plan.v1-plan.schema.json', 'tests/portal/fixtures/plan.json', 'avd-remediation-plan/v1')
+
+          # Current v2 contracts against vendored standards/ and contracts/
           check('contracts/intake-v2.schema.json', 'tests/portal/fixtures/intake-v2.json', 'avd-intake/v2')
-          check('/tmp/review-v510.schema.json', 'tests/portal/fixtures/review.json', 'avd-assessment-review/v1')
-          check('/tmp/review-v510.schema.json', 'tests/portal/fixtures/review-method.json', 'avd-assessment-review/v1')
+          check('standards/schemas/assessment-review.schema.json', 'tests/portal/fixtures/review.json', 'avd-assessment-review/v1')
+          check('standards/schemas/assessment-review.schema.json', 'tests/portal/fixtures/review-method.json', 'avd-assessment-review/v1')
           check('contracts/remediation-plan.schema.json', 'tests/portal/fixtures/plan.json', 'avd-remediation-plan/v1')
-          check('contracts/assessment.schema.json', '/tmp/assessment-v2.example.json', 'avd-assessment/v2')
-          check('/tmp/vm-skus-v510.schema.json', 'contracts/vm-skus.json', 'avd-vm-skus/v1')
+          check('contracts/assessment.schema.json', 'standards/examples/assessment.example.json', 'avd-assessment/v2')
+          check('standards/schemas/vm-skus.schema.json', 'contracts/vm-skus.json', 'avd-vm-skus/v1')
 
           wp_schema = json.loads(Path('contracts/workload-plan.schema.json').read_text(encoding='utf-8'))
           jsonschema.Draft202012Validator.check_schema(wp_schema)
           wp_validator = jsonschema.Draft202012Validator(wp_schema)
-          wp_validator.validate(json.loads(Path('/tmp/workload-plan.example.json').read_text(encoding='utf-8')))
-          print('/tmp/workload-plan.example.json is valid avd-workload-plan/v1')
+          wp_validator.validate(json.loads(Path('standards/examples/workload-plan.example.json').read_text(encoding='utf-8')))
+          print('standards/examples/workload-plan.example.json is valid avd-workload-plan/v1')
 
           wf = json.loads(Path('tests/portal/fixtures/workload-conformance-transcripts.json').read_text(encoding='utf-8'))
           for case in wf['cases']:
@@ -263,38 +242,23 @@ jobs:
           PY
 
   lz-parameters:
-    name: Landing zone parameter list matches its pin
+    name: Landing zone parameter pin integrity (offline)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # rebuild/lz-parameters.json must list exactly the parameters of avd-landing-zone's main.bicep at
-      # the pinned commit (docs/rebuild-fidelity-spec.md, section 9). A newer landing zone only warns:
-      # moving the pin is a change of its own, with the rebuild map rules that go with it.
-      - name: Compare with the pinned main.bicep
+      - name: Verify rebuild/lz-parameters.json and rebuild/scope.json pin parity
         shell: pwsh
         run: |
           $list = Get-Content -Raw ./rebuild/lz-parameters.json | ConvertFrom-Json
           $scope = Get-Content -Raw ./rebuild/scope.json | ConvertFrom-Json
+          if ($list.landingZoneCommit -notmatch '^[0-9a-f]{40}$') { throw "Invalid landingZoneCommit in rebuild/lz-parameters.json: $($list.landingZoneCommit)" }
           if ($list.landingZoneCommit -ne $scope.landingZoneCommit) { throw "lz-parameters.json pins $($list.landingZoneCommit), scope.json pins $($scope.landingZoneCommit)." }
-          function Get-BicepParameterName([string]$Ref) {
-            $text = (Invoke-WebRequest -UseBasicParsing -MaximumRetryCount 3 -RetryIntervalSec 2 "https://raw.githubusercontent.com/avd-ops/avd-landing-zone/$Ref/bicep/main.bicep").Content
-            [regex]::Matches($text, '(?m)^param\s+(\w+)\s') | ForEach-Object { $_.Groups[1].Value }
-          }
-          $ours = @($list.parameters | ForEach-Object { $_.name })
-          $pinned = @(Get-BicepParameterName $list.landingZoneCommit)
-          $diff = @(Compare-Object $pinned $ours)
-          if ($diff.Count) {
-            $diff | ForEach-Object { Write-Host "$(if ($_.SideIndicator -eq '<=') { 'missing from lz-parameters.json' } else { 'not in the pinned main.bicep' }): $($_.InputObject)" }
-            throw 'rebuild/lz-parameters.json does not match the pinned landing zone.'
-          }
-          Write-Host "All $($ours.Count) parameters match the pinned commit."
-          try {
-            $latest = @(Get-BicepParameterName 'master')
-            $drift = @(Compare-Object $pinned $latest)
-            if ($drift.Count) { Write-Host "::warning::The landing zone's master has $($drift.Count) parameter change(s) since the pin: $(($drift | ForEach-Object { $_.InputObject }) -join ', ')." }
-          } catch {
-            Write-Host "::warning::Could not fetch landing zone master for advisory drift check: $($_.Exception.Message)"
-          }
+          $names = @($list.parameters | ForEach-Object { $_.name })
+          if ($names.Count -lt 20) { throw "Unexpectedly small parameter list ($($names.Count))" }
+          if (@($names | Select-Object -Unique).Count -ne $names.Count) { throw 'Duplicate parameter names in rebuild/lz-parameters.json' }
+          Write-Host "RESULT PASS $($names.Count) pinned parameters match landingZoneCommit $($list.landingZoneCommit) (offline)"

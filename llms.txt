@@ -1,4 +1,4 @@
-# avd-current-state: Read-only AVD discovery, validation, and facts
+# avd-inspect: Read-only AVD discovery, validation, and facts (formerly avd-current-state)
 
 > Read-only PowerShell collector, preflight/post-deployment validator, redacted `C11` facts generator, `C21` assessment evaluator, drift checker, and static assessment portal for Azure Virtual Desktop.
 
@@ -38,7 +38,8 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 
 ## Contracts and pinned standards
 
-- [Contract pins](contracts/PINS.json): Pinned `avd-assess` release and manifest SHA-256 verification metadata
+- [Standards manifest](standards/MANIFEST.json): Vendored, digest-pinned standards schemas and compat examples
+- [Contract pins](contracts/PINS.json): Vendored contract manifest SHA-256 verification metadata
 - [Assess method pins](assess/PINS.json): Pinned `method.json` and `index.json` bundle metadata
 - [C11 facts schema](contracts/current-state-facts.schema.json): Redacted `avd-current-state-facts/v1` schema
 - [C15 fact register](contracts/fact-register.json): Fact IDs and design-decision coverage mapping

@@ -10,8 +10,8 @@ permissions: {}
 
 jobs:
   kb-capture:
-    uses: avd-ops/avd-ops/.github/workflows/reusable-kb-capture.yml@579d561ab6e31aa2ffb881c1b62384de6c42bfe9 # main
+    uses: avd-ops/avd-ops/.github/workflows/reusable-kb-capture.yml@0d35793ce98474b78ec8d53bc75b1a4789f43865 # main
     permissions:
       contents: read
     with:
-      tools-ref: '579d561ab6e31aa2ffb881c1b62384de6c42bfe9'
+      tools-ref: '0d35793ce98474b78ec8d53bc75b1a4789f43865'

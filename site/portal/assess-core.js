@@ -16,8 +16,8 @@
     throw new Error('The portal engine copy (site/assets/engine/) did not load: the page loads core.js, blocks.js, runin.js and statelines.js before assess-core.js.');
   }
 
-  const REPO_URL = 'https://github.com/avd-ops/avd-current-state.git';
-  const APPROVED_REPOS = ['https://github.com/avd-ops/avd-current-state'];
+  const REPO_URL = 'https://github.com/avd-ops/avd-inspect.git';
+  const APPROVED_REPOS = ['https://github.com/avd-ops/avd-inspect'];
   const COMMIT_SHA_RE = /^[0-9a-f]{40}$/;
   const PORTAL_STATE_MAX_BYTES = 524288;
   const STATUS_MAX_BYTES = 2097152;
@@ -295,11 +295,11 @@
     const safeRef = safeRepo && COMMIT_SHA_RE.test(source.ref || '') ? source.ref : '';
     const clone = safeRepo
       ? [
-        "$repo = Join-Path $HOME 'avd-current-state-pinned'",
+        "$repo = Join-Path $HOME 'avd-inspect-pinned'",
         `if (Test-Path (Join-Path $repo '.git')) { git -C $repo remote set-url origin ${psQuote(safeRepo)}; git -C $repo ${safeRef ? 'fetch --quiet --tags origin' : 'pull --ff-only --quiet'} } else { git clone --quiet ${psQuote(safeRepo)} $repo }`
       ].concat(safeRef ? [`git -C $repo checkout --quiet --detach ${psQuote(safeRef)}; if ($LASTEXITCODE) { throw ${psQuote(`This copy of the portal runs ${safeRef} from ${safeRepo}, and the clone could not check it out.`)} }`] : [])
       : [
-        "$repo = Join-Path $HOME 'avd-current-state'",
+        "$repo = Join-Path $HOME 'avd-inspect'",
         `if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only --quiet } else { git clone --quiet ${REPO_URL} $repo }`
       ];
     const lines = clone.concat([
@@ -882,7 +882,7 @@
     const out = [
       `# Discovery notes${ans.estate ? ` (${ans.estate})` : ''}`,
       '',
-      `Written ${today || ''} with the avd-current-state assessment portal.`,
+      `Written ${today || ''} with the avd-inspect assessment portal.`,
       '',
       '> Private. Keep this file on your own device or in the customer\'s private repository. Never commit it to a public repository, paste it into an issue or a chat, or put it in a contract file.',
       ''
@@ -1334,7 +1334,7 @@
     const out = [
       `# Remediation plan (${plan.estate})`,
       '',
-      `Planned ${plan.plannedOn} with the avd-current-state assessment portal, from method version ${plan.basis.method}${catalog && catalog.assessCommit ? ` (avd-assess ${catalog.assessCommit.slice(0, 7)})` : ''}${plan.basis.review ? ' and a review' : ' with no review: every finding that isn\'t a pass is planned'}.`,
+      `Planned ${plan.plannedOn} with the avd-inspect assessment portal, from method version ${plan.basis.method}${catalog && catalog.assessCommit ? ` (standards ${catalog.assessCommit.slice(0, 7)})` : ''}${plan.basis.review ? ' and a review' : ' with no review: every finding that isn\'t a pass is planned'}.`,
       '',
       'Order is priority, not schedule: gap, then warn, then unknown; then severity. Every landing zone item lands in the same redeploy. A landing zone change fixes only what the landing zone deployed; a finding on a resource it doesn\'t own is changed where that resource is managed.',
       ''

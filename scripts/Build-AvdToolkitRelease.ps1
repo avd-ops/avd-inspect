@@ -2,7 +2,7 @@
 
 <#
 .SYNOPSIS
-    Stages and packages the full avd-current-state toolkit ZIP with post-signing SHA-256 checksums.
+    Stages and packages the full avd-inspect toolkit ZIP with post-stage SHA-256 checksums and embedded profiles.readonly notice.
 
 .DESCRIPTION
     Supports two-phase signed release builds for Azure Artifact Signing:
@@ -61,7 +61,7 @@ if ([string]::IsNullOrWhiteSpace($StageDir)) {
     $StageDir = Join-Path $resolvedRoot 'dist/toolkit'
 }
 if ([string]::IsNullOrWhiteSpace($ZipPath)) {
-    $ZipPath = Join-Path $resolvedRoot 'dist/avd-current-state-toolkit.zip'
+    $ZipPath = Join-Path $resolvedRoot 'dist/avd-inspect-toolkit.zip'
 }
 if ([string]::IsNullOrWhiteSpace($LocalScriptPath)) {
     $LocalScriptPath = Join-Path $resolvedRoot 'dist/avd_current_state_local.ps1'
@@ -88,6 +88,7 @@ $supportDirs = @(
     'assess',
     'checks',
     'contracts',
+    'standards',
     'drift',
     'examples',
     'local',
@@ -99,6 +100,8 @@ $supportDirs = @(
 )
 $rootDocs = @(
     'LICENSE',
+    'NOTICE.md',
+    'DISCLAIMER.txt',
     'README.md',
     'SECURITY.md',
     'CHANGELOG.md',
@@ -147,6 +150,47 @@ if ($StageOnly) {
         ZipSha256        = ''
         FileCount        = $stagedFiles.Count
         SignedCandidates = $signedCandidates
+    }
+}
+
+# Verify embedded profiles.readonly disclaimer (NOTICE.md / DISCLAIMER.txt) and absence of labOnly/retired phrases before packing
+$disclaimerPath = Join-Path $resolvedRoot 'site/assets/disclaimer.json'
+if (-not (Test-Path -LiteralPath $disclaimerPath -PathType Leaf)) {
+    throw "Missing site/assets/disclaimer.json required for profiles.readonly verification."
+}
+$disclaimerJson = Get-Content -LiteralPath $disclaimerPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$roProfile = $disclaimerJson.profiles.readonly
+$labProfile = $disclaimerJson.profiles.labOnly
+if (-not $roProfile -or -not $labProfile) {
+    throw "site/assets/disclaimer.json must define both profiles.readonly and profiles.labOnly."
+}
+$requiredNoticePhrases = @(
+    "$($roProfile.summaryLong)",
+    "$($roProfile.affiliation)",
+    "$($roProfile.scope)",
+    "$($roProfile.warranty)",
+    "$($roProfile.dataHandling)"
+)
+$forbiddenNoticePhrases = @(
+    @($disclaimerJson.retiredPhrases.any) +
+    @($disclaimerJson.retiredPhrases.readonly) +
+    @("$($labProfile.summaryLong)", "$($labProfile.oneLine)", "$($labProfile.scope)", "Don't run any of it in production", 'own the Azure charges it incurs', 'Community research project')
+) | Where-Object { -not [string]::IsNullOrWhiteSpace("$_") }
+foreach ($noticeName in @('NOTICE.md', 'DISCLAIMER.txt')) {
+    $noticeFile = Join-Path $stageResolved $noticeName
+    if (-not (Test-Path -LiteralPath $noticeFile -PathType Leaf)) {
+        throw "Staged release missing required profiles.readonly file: $noticeName"
+    }
+    $noticeRaw = Get-Content -LiteralPath $noticeFile -Raw -Encoding UTF8
+    foreach ($reqPhrase in $requiredNoticePhrases) {
+        if (-not $noticeRaw.Contains($reqPhrase)) {
+            throw "$noticeName does not match site/assets/disclaimer.json profiles.readonly (missing: $reqPhrase)"
+        }
+    }
+    foreach ($badPhrase in $forbiddenNoticePhrases) {
+        if ($noticeRaw.IndexOf("$badPhrase", [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            throw "$noticeName contains forbidden labOnly/retired phrase: $badPhrase"
+        }
     }
 }
 

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 export const ALLOWED_ORIGIN = 'https://avd-ops.app';
-const LICENSE_URL = 'https://github.com/avd-ops/avd-current-state/blob/main/LICENSE';
+const LICENSE_URL = 'https://github.com/avd-ops/avd-inspect/blob/main/LICENSE';
 
 export const STUBS = [
   { relPath: 'index.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/workbench/assess/' },

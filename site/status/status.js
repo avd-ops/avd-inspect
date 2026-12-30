@@ -1491,9 +1491,32 @@
     renderPreset(PRESETS.healthy);
   }
 
-  if (typeof document !== 'undefined') initDom();
+  function isGithubPagesHost(hostname) {
+    return typeof hostname === 'string' && hostname.toLowerCase().endsWith('.github.io');
+  }
+
+  function refuseGithubPagesBoot(targetUrl) {
+    if (typeof location === 'undefined' || !location || !isGithubPagesHost(location.hostname)) return false;
+    if (typeof document !== 'undefined' && document.body) {
+      while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
+      var wrap = document.createElement('main');
+      wrap.className = 'wz-main';
+      var h1 = document.createElement('h1');
+      h1.textContent = 'Unsupported Host (GitHub Pages)';
+      var p = document.createElement('p');
+      p.textContent = 'This portal refuses to boot on *.github.io because GitHub Pages ignores HTTP Content-Security-Policy and frame-ancestors headers. Open ' + targetUrl + ' or use the offline SLSA-attested release archive.';
+      wrap.appendChild(h1);
+      wrap.appendChild(p);
+      document.body.appendChild(wrap);
+    }
+    return true;
+  }
+
+  if (typeof document !== 'undefined' && !refuseGithubPagesBoot('https://avd-ops.app/status/')) initDom();
 
   return {
+    isGithubPagesHost: isGithubPagesHost,
+    refuseGithubPagesBoot: refuseGithubPagesBoot,
     STATUS_MAX_BYTES: STATUS_MAX_BYTES,
     MAX_JSON_DEPTH: MAX_JSON_DEPTH,
     SANDBOX_C11_FIXTURE: SANDBOX_C11_FIXTURE,

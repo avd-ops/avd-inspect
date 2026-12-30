@@ -44,13 +44,32 @@ BeforeAll {
 }
 
 Describe 'Pinned copies' {
-  It 'assess/ matches avd-assess byte for byte at the pinned commit' {
+  It 'assess/ matches vendored standards digest pins byte for byte at the pinned commit' {
     $pins = Read-TestJson 'assess/PINS.json'
     $pins.commit | Should -Match '^[0-9a-f]{40}$'
-    $pins.source | Should -Be 'https://github.com/avd-ops/avd-assess'
+    $pins.source | Should -Be 'vendored://standards/MANIFEST.json'
+    $pins.standardsDigest | Should -Be (Get-FileHash (Join-Path $script:root 'standards/MANIFEST.json') -Algorithm SHA256).Hash.ToLowerInvariant()
     @($pins.files.PSObject.Properties).Count | Should -Be 5
     foreach ($f in $pins.files.PSObject.Properties) {
       (Get-FileHash (Join-Path $script:root "assess/$($f.Name)") -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $f.Value -Because $f.Name
+    }
+  }
+
+  It 'standards/MANIFEST.json pins every vendored standards schema and example by SHA-256 without external coupling' {
+    $stdManifest = Read-TestJson 'standards/MANIFEST.json'
+    $stdManifest.schema | Should -Be 'avd-inspect-standards-manifest/v1'
+    $stdDigest = (Get-FileHash (Join-Path $script:root 'standards/MANIFEST.json') -Algorithm SHA256).Hash.ToLowerInvariant()
+    foreach ($pinDir in @('assess', 'contracts', 'checks')) {
+      $p = Read-TestJson "$pinDir/PINS.json"
+      $p.source | Should -Be 'vendored://standards/MANIFEST.json'
+      $p.standardsDigest | Should -Be $stdDigest
+    }
+    foreach ($entry in $stdManifest.files.PSObject.Properties) {
+      $target = Join-Path $script:root "standards/$($entry.Name)"
+      Test-Path -LiteralPath $target -PathType Leaf | Should -BeTrue -Because $entry.Name
+      $bytes = [System.IO.File]::ReadAllBytes($target)
+      $bytes.Length | Should -Be $entry.Value.bytes -Because $entry.Name
+      (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash.ToLowerInvariant() | Should -Be $entry.Value.sha256 -Because $entry.Name
     }
   }
 

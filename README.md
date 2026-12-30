@@ -1,13 +1,13 @@
-# AVD Current State Toolkit
+# AVD Inspect (`avd-inspect`)
 
-Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
+Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop (formerly `avd-current-state`).
 
 Read-only PowerShell tooling for Azure Virtual Desktop (AVD) and Windows 365 environments
 (**Azure Commercial verified; Azure US Government Preview**). The collector and validator read
 configuration through Azure Resource Manager, Azure Resource Graph, and optional read-only
 Microsoft Graph endpoints, and write nothing to your cloud estate. Their redacted `C11` facts
-and `C21`/`C25` outputs feed active downstream workflows in [avd-swarm](https://github.com/avd-ops/avd-swarm)
-and [avd-benchmark](https://github.com/avd-ops/avd-benchmark).
+and `C21`/`C25` outputs feed active downstream workflows in [avd-toolkit](https://github.com/avd-ops/avd-toolkit)
+(`workbench/` and `benchmark/`).
 
 <!-- generated:disclaimer begin -->
 > [!WARNING]
@@ -24,14 +24,14 @@ and [avd-benchmark](https://github.com/avd-ops/avd-benchmark).
 
 | Direction | Repo | Relationship |
 |---|---|---|
-| Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview, [repo page](https://avd-ops.dev/docs/repos/avd-current-state.html), and [portal](https://avd-ops.app/assess/) |
-| Standards | [avd-assess](https://github.com/avd-ops/avd-assess#readme) | Supplies `method.json`, `index.json`, schemas, and `interrogation-pack.json` at a pinned release |
-| Downstream | [avd-swarm](https://github.com/avd-ops/avd-swarm#readme) | Consumes redacted `C11` facts through human-approved triage and governance gates |
-| Downstream | [avd-benchmark](https://github.com/avd-ops/avd-benchmark#readme) | Pairs live `C25`/`C27` observational exports with controlled synthetic benchmarks |
-| Drift target | [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone#readme) | Drift check compares live state against what the landing zone deployed (maintenance mode) |
+| Front door | [avd-ops](https://github.com/avd-ops/avd-ops#readme) | Overview, [repo page](https://avd-ops.dev/docs/repos/avd-inspect.html), and [portal](https://avd-ops.app/assess/) |
+| Standards | [avd-toolkit (`standards/`)](https://github.com/avd-ops/avd-toolkit/tree/main/standards#readme) | Supplies `method.json`, `index.json`, schemas, and `interrogation-pack.json` (vendored & digest-pinned in `standards/` with zero runtime coupling) |
+| Downstream | [avd-toolkit (`workbench/`)](https://github.com/avd-ops/avd-toolkit/tree/main/workbench#readme) | Consumes redacted `C11` facts through human-approved triage and governance gates |
+| Downstream | [avd-toolkit (`benchmark/`)](https://github.com/avd-ops/avd-toolkit/tree/main/benchmark#readme) | Pairs live `C25`/`C27` observational exports with controlled synthetic benchmarks |
+| Drift target | [avd-toolkit (`deploy/`)](https://github.com/avd-ops/avd-toolkit/tree/main/deploy#readme) | Drift check compares live state against what the landing zone deployed |
 
 > **Historical note:** Earlier contract specs (`C1`, `C11`, `C14`) originated in archived read-only
-> reference repositories. Active orchestration and benchmarking live in `avd-swarm` and `avd-benchmark`.
+> reference repositories. Active orchestration and benchmarking live in `avd-ops/avd-toolkit`.
 
 ### Hero vs. Secondary / Preview Capabilities
 
@@ -135,6 +135,9 @@ If one of the validator's **optional** modules is unavailable, only its own chec
 
 ## Quickstart (Pinned Release ZIP)
 
+Release artifacts are **unsigned, SLSA/provenance-attested (`$0/mo`)** with `.sha256` checksums
+and an embedded `profiles.readonly` disclaimer (`NOTICE.md` / `DISCLAIMER.txt`) at the archive root.
+
 Do **not** upload a single `.ps1` file on its own: the collector unconditionally imports
 `lib/AvdRebuild.psm1`, `lib/AvdPortalState.psm1`, `lib/AvdRebuildMap.psm1`, and `rebuild/scope.json`
 from the toolkit directory. Download and verify the full pinned Release ZIP instead.
@@ -142,23 +145,23 @@ from the toolkit directory. Download and verify the full pinned Release ZIP inst
 ### Windows (PowerShell 7+) — verify before unblock
 
 ```powershell
-$tag = 'v1.7.0'
-$base = "https://github.com/avd-ops/avd-current-state/releases/download/$tag"
-Invoke-WebRequest -Uri "$base/avd-current-state-toolkit.zip" -OutFile './avd-current-state-toolkit.zip'
-Invoke-WebRequest -Uri "$base/avd-current-state-toolkit.zip.sha256" -OutFile './avd-current-state-toolkit.zip.sha256'
+$tag = 'v2.0.0'
+$base = "https://github.com/avd-ops/avd-inspect/releases/download/$tag"
+Invoke-WebRequest -Uri "$base/avd-inspect-$tag.zip" -OutFile "./avd-inspect-$tag.zip"
+Invoke-WebRequest -Uri "$base/avd-inspect-$tag.zip.sha256" -OutFile "./avd-inspect-$tag.zip.sha256"
 
-# 1. Verify GitHub build provenance attestation (requires GitHub CLI `gh`)
-gh attestation verify './avd-current-state-toolkit.zip' -R avd-ops/avd-current-state
+# 1. Verify GitHub SLSA build provenance attestation (requires GitHub CLI `gh`)
+gh attestation verify "avd-inspect-$tag.zip" --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref "refs/tags/$tag" --deny-self-hosted-runners
 
 # 2. Verify SHA-256 checksum
-$expected = ((Get-Content -LiteralPath './avd-current-state-toolkit.zip.sha256' -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
-$actual = (Get-FileHash -LiteralPath './avd-current-state-toolkit.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+$expected = ((Get-Content -LiteralPath "./avd-inspect-$tag.zip.sha256" -Raw).Trim() -split '\s+')[0].ToLowerInvariant()
+$actual = (Get-FileHash -LiteralPath "./avd-inspect-$tag.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw "SHA-256 mismatch: expected $expected, got $actual" }
 
 # 3. Unblock and extract only after verification passes
-Unblock-File -LiteralPath './avd-current-state-toolkit.zip'
-Expand-Archive -LiteralPath './avd-current-state-toolkit.zip' -DestinationPath './avd-current-state' -Force
-Set-Location './avd-current-state'
+Unblock-File -LiteralPath "./avd-inspect-$tag.zip"
+Expand-Archive -LiteralPath "./avd-inspect-$tag.zip" -DestinationPath './avd-inspect' -Force
+Set-Location './avd-inspect'
 ./avd_current_state_collector.ps1
 ```
 
@@ -171,13 +174,14 @@ Both scripts detect Cloud Shell automatically:
 - **Az modules are pre-installed** — already-available modules are not reinstalled.
 
 ```bash
-TAG="v1.7.0"
-BASE="https://github.com/avd-ops/avd-current-state/releases/download/$TAG"
-mkdir -p ~/clouddrive/avd-current-state && cd ~/clouddrive/avd-current-state
-curl -fsSL "$BASE/avd-current-state-toolkit.zip" -o avd-current-state-toolkit.zip
-curl -fsSL "$BASE/avd-current-state-toolkit.zip.sha256" -o avd-current-state-toolkit.zip.sha256
-sha256sum -c avd-current-state-toolkit.zip.sha256
-unzip -o avd-current-state-toolkit.zip -d toolkit
+TAG="v2.0.0"
+BASE="https://github.com/avd-ops/avd-inspect/releases/download/$TAG"
+mkdir -p ~/clouddrive/avd-inspect && cd ~/clouddrive/avd-inspect
+curl -fsSL "$BASE/avd-inspect-$TAG.zip" -o "avd-inspect-$TAG.zip"
+curl -fsSL "$BASE/avd-inspect-$TAG.zip.sha256" -o "avd-inspect-$TAG.zip.sha256"
+gh attestation verify "avd-inspect-$TAG.zip" --repo avd-ops/avd-inspect --signer-workflow avd-ops/avd-inspect/.github/workflows/release-inspect.yml --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+sha256sum -c "avd-inspect-$TAG.zip.sha256"
+unzip -o "avd-inspect-$TAG.zip" -d toolkit
 cd toolkit
 pwsh -NoProfile -File ./avd_current_state_collector.ps1
 ```
@@ -500,12 +504,12 @@ pwsh -NoProfile -File ./scripts/Build-AvdSampleReports.ps1 -Check
 
 ---
 
-## Downstream Consumption (`avd-swarm` and `avd-benchmark`)
+## Downstream Consumption (`avd-toolkit`: `workbench/` and `benchmark/`)
 
 This repository is the read-only **sensor** layer for the active `avd-ops` workflow:
 
-- **[avd-swarm](https://github.com/avd-ops/avd-swarm)** consumes redacted `C11` facts (`avd-current-state-facts/v1`) and `C21` assessments (`avd-assessment/v2`) strictly through human-approved triage and governance gates — it never receives raw unredacted collector packages.
-- **[avd-benchmark](https://github.com/avd-ops/avd-benchmark)** consumes redacted observational exports from `Export-AvdBenchmarkEvidence.ps1` (`C25`) and `Export-AvdInsightsUsage.ps1` (`C27`) to compare live estate metrics against synthetic baselines.
+- **[avd-toolkit `workbench/`](https://github.com/avd-ops/avd-toolkit/tree/main/workbench)** consumes redacted `C11` facts (`avd-current-state-facts/v1`) and `C21` assessments (`avd-assessment/v2`) strictly through human-approved triage and governance gates — it never receives raw unredacted collector packages.
+- **[avd-toolkit `benchmark/`](https://github.com/avd-ops/avd-toolkit/tree/main/benchmark)** consumes redacted observational exports from `Export-AvdBenchmarkEvidence.ps1` (`C25`) and `Export-AvdInsightsUsage.ps1` (`C27`) to compare live estate metrics against synthetic baselines.
 
 Earlier estate-vault tooling is retained only as archived read-only reference history. Keep raw unredacted collector/validator packages in your own approved **private** storage.
 
@@ -513,7 +517,7 @@ Earlier estate-vault tooling is retained only as archived read-only reference hi
 
 ## Drift check
 
-`avd_current_state_drift.ps1` compares a landing zone with what [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) last deployed and reports, in plain language, what drifted and who changed what ([docs/drift-spec.md](docs/drift-spec.md)). It only reads: the subscription's deployment records, the same Resource Graph and REST reads as the collector, the Resource Graph change log (14 days) and the Activity Log. Fixes go through the landing zone's deploy workflow after a person approves.
+`avd_current_state_drift.ps1` compares a landing zone with what [avd-toolkit `deploy/`](https://github.com/avd-ops/avd-toolkit/tree/main/deploy) last deployed and reports, in plain language, what drifted and who changed what ([docs/drift-spec.md](docs/drift-spec.md)). It only reads: the subscription's deployment records, the same Resource Graph and REST reads as the collector, the Resource Graph change log (14 days) and the Activity Log. Fixes go through the landing zone's deploy workflow after a person approves.
 
 - **Declared state:** the parameters of the landing zone's last successful `avdlz-*` subscription deployment (needs Reader on the subscription), or a committed baseline (`-BaselinePath`; `-ProposeBaseline` writes one to review).
 - **Attribution:** a change is a landing zone deployment (same correlation ID), the landing zone's own automation ([drift/expected-actors.json](drift/expected-actors.json)), run-time state ([drift/runtime-paths.json](drift/runtime-paths.json)), or unexplained. A user is said as "a user" with the correlation ID, never by name.
@@ -522,18 +526,18 @@ Earlier estate-vault tooling is retained only as archived read-only reference hi
 - **Schedule:** [samples/drift.yml](samples/drift.yml) is a daily GitHub Actions workflow for the operator's **private** repository: OIDC sign-in as the read-only reader, one issue per environment, no artifacts.
 
 ```powershell
-git -C ~/avd-current-state pull 2>$null; if (-not $?) { git clone https://github.com/avd-ops/avd-current-state ~/avd-current-state }
-Set-Location ~/avd-current-state
+git -C ~/avd-inspect pull 2>$null; if (-not $?) { git clone https://github.com/avd-ops/avd-inspect ~/avd-inspect }
+Set-Location ~/avd-inspect
 pwsh -NoLogo -File ./avd_current_state_drift.ps1 -Environment dev -ConfigPath ~/avd-private/drift
 ```
 
-## Facts snapshot for avd-swarm and assessment
+## Facts snapshot for assessment and downstream triage
 
 The packages hold tenant data: subscription and object IDs, resource and user names, IP
 addresses, tags. They belong in approved private storage. `avd_current_state_facts.ps1`
 produces the redacted form defined as contract `C11` (`avd-current-state-facts/v1`) that
-[avd-swarm](https://github.com/avd-ops/avd-swarm) and automated assessment pipelines can safely read.
-`avd-swarm` never consumes a raw collector package directly; its governance gate re-reads live
+[avd-toolkit `workbench/`](https://github.com/avd-ops/avd-toolkit/tree/main/workbench) and automated assessment pipelines can safely read.
+Downstream pipelines never consume a raw collector package directly; governance gates re-read live
 state before any human-approved change.
 
 ```powershell
@@ -564,7 +568,7 @@ subscription and mode, offline, and writes `avd-current-state-facts-<timestamp>.
 The brain checks the snapshot again and files it in the vault:
 `scripts/Import-CurrentStateFacts.ps1 -FactsPath <snapshot> -VaultPath <vault> -Apply`.
 
-`contracts/current-state-facts.schema.json` is pinned from [avd-assess](https://github.com/avd-ops/avd-assess) (`contracts/PINS.json`). The tests (`tests/Facts.Tests.ps1`, Pester, offline) build packages full of
+`contracts/current-state-facts.schema.json` is vendored and digest-pinned against [`standards/MANIFEST.json`](standards/MANIFEST.json) (`contracts/PINS.json`). The tests (`tests/Facts.Tests.ps1`, Pester, offline) build packages full of
 names, IDs and addresses and check that none reach the snapshot.
 
 ### From inventory to a deployment-ready manifest
@@ -591,19 +595,15 @@ avd-assess's fact register (contract C15), pinned with the schema in `contracts/
 
 ### The assessment method
 
-`assess/` holds byte-identical copies of [avd-assess](https://github.com/avd-ops/avd-assess)'s
-`method.json` and `index.json` (contract C20), pinned in `assess/PINS.json` to a published avd-assess
-release (`release`, its commit, and `manifest`, the SHA-256 of the release's `datapackage.json`,
-vendored beside them), with `contracts/` at the same release. `lib/AvdAssess.psm1` runs the method's checks over a snapshot
+`assess/` holds byte-identical vendored copies of `method.json` and `index.json` (contract C20), digest-pinned against [`standards/MANIFEST.json`](standards/MANIFEST.json) in `assess/PINS.json` alongside `assess/datapackage.json` and `contracts/` with zero runtime coupling to `avd-toolkit`. `lib/AvdAssess.psm1` runs the method's checks over a snapshot
 and an optional `intake.json` (C19) and builds the assessment report (C21): one row per check
 (`pass`, `warn`, `gap` or `unknown`, with the pseudonyms it looked at), the pillar scores with
 their coverage, and each design decision's readiness. A missing fact makes a subject `unknown`,
-never a failure. Nothing is fetched at run time, and none of it needs the brain or avd-swarm. A
-method update is a PR that copies the files from a new attested release (avd-assess
-`docs/distribution-spec.md` section 9) and updates both PINS files; `tests/Assess.Tests.ps1` fails if a
-copy drifts, and runs the vendored bundle verifier (`assess/AvdAssessBundle.psm1`) over every copy
-against the manifest. CI also checks the release is published and attested; the run itself never
-needs the network or assess.avd-ops.dev.
+never a failure. Nothing is fetched at run time, and none of it needs `avd-toolkit`. A
+method update is a PR that refreshes the vendored copies in `standards/`, `assess/`, and `contracts/`
+and updates the PINS files; `tests/Assess.Tests.ps1` fails if any copy drifts, and runs the vendored
+bundle verifier (`assess/AvdAssessBundle.psm1`) against the manifest. CI checks every vendored
+digest offline; the run itself never needs the network.
 
 Run it with the facts script's `-Assess` switch, and give the Discover stage's `intake.json` when
 you have one:
@@ -670,8 +670,8 @@ Each script ends with one line the page reads, `<<<AVDCS-STATE {...} AVDCS-STATE
 **Your own copy.** [`avd_portal_publish.ps1`](docs/reference/avd_portal_publish.md) publishes the page into your own subscription: Azure Static Web Apps on the Free plan by default ($0; `-RequireSignIn` limits it to operators you invite), or a storage static website with `-Hosting Storage` (cents a month). It checks your allowed-locations policies first, pins the repo and the tag or commit the page's commands run (`-RepoUrl`, `-Ref`), and `-Remove` deletes the resource group it made and nothing else. You never need it: the copy on GitHub Pages works for everyone.
 
 ```powershell
-$repo = Join-Path $HOME 'avd-current-state'
-if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only --quiet } else { git clone --quiet https://github.com/avd-ops/avd-current-state.git $repo }
+$repo = Join-Path $HOME 'avd-inspect'
+if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only --quiet } else { git clone --quiet https://github.com/avd-ops/avd-inspect.git $repo }
 Set-Location $repo
 ./avd_portal_publish.ps1 -Location eastus2
 ```

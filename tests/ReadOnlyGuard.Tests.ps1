@@ -27,6 +27,8 @@ Describe 'PowerShell AST read-only guard' {
       'Export-AvdBenchmarkEvidence.ps1',
       'Export-AvdDiagram.ps1',
       'Export-AvdInsightsUsage.ps1',
+      'Export-AvdNetworkingOutputs.ps1',
+      'Export-AvdSecurityPosture.ps1',
       'Test-AvdPlantedDrift.ps1'
     )
     $script:files = @(
@@ -40,20 +42,121 @@ Describe 'PowerShell AST read-only guard' {
       @{ Pattern = '^"?/providers/Microsoft\.Billing/billingAccounts/[^/]+/providers/Microsoft\.CostManagement/query"?$'; Reason = 'Cost Management query API is a POST that only reads usage' }
     )
 
-    # Returns one line per write call: a write cmdlet, a PUT, PATCH or DELETE, a POST whose path is
-    # outside the allowlist, or a REST call whose method the test can't read (an expression or splatting).
+    $script:approvedVerbPrefixes = @(
+      'Get-', 'Test-', 'Resolve-', 'ConvertFrom-', 'ConvertTo-', 'Export-',
+      'Select-', 'Where-', 'ForEach-', 'Sort-', 'Group-', 'Measure-',
+      'Format-', 'Write-', 'Import-'
+    )
+    $script:approvedExactCmds = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+      'Set-StrictMode', 'Set-AzContext', 'Connect-AzAccount', 'Connect-MgGraph',
+      'Invoke-AzRestMethod', 'Invoke-MgGraphRequest', 'Invoke-RestMethod', 'Invoke-WebRequest',
+      'Add-Member', 'Add-Type', 'Compress-Archive', 'Expand-Archive',
+      'Copy-Item', 'New-Item', 'Remove-Item', 'Set-Content',
+      'Set-Alias', 'Set-Variable', 'Install-Module', 'New-Object', 'New-TimeSpan',
+      'Out-Null', 'Out-String', 'Start-Sleep', 'Start-Transcript', 'Stop-Transcript',
+      'Join-Path', 'Split-Path', 'Export-ModuleMember'
+    ), [System.StringComparer]::OrdinalIgnoreCase)
+    $script:blockedAliasesAndCmds = [System.Collections.Generic.HashSet[string]]::new([string[]]@(
+      'Invoke-Expression', 'iex', 'irm', 'iwr', 'sal', 'curl', 'wget', 'icm', 'saps',
+      'Start-Process', 'Start-BitsTransfer', 'New-PSSession', 'Enter-PSSession', 'Invoke-Command'
+    ), [System.StringComparer]::OrdinalIgnoreCase)
+
+    $script:localFunctions = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($f in $script:files) {
+      $fAst = [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$null)
+      foreach ($fn in $fAst.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
+        [void]$script:localFunctions.Add($fn.Name)
+      }
+    }
+
+    function Test-ApprovedReadOnlyCommand {
+      param([string]$CommandName)
+      if ($script:blockedAliasesAndCmds.Contains($CommandName)) { return $false }
+      if ($script:approvedExactCmds.Contains($CommandName)) { return $true }
+      foreach ($prefix in $script:approvedVerbPrefixes) {
+        if ($CommandName.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+      }
+      if ($script:localFunctions.Contains($CommandName)) { return $true }
+      return $false
+    }
+
+    # Returns one line per violation: forbidden/unapproved command or alias, unapproved call operator target,
+    # REST call with PUT/PATCH/DELETE/MERGE or unallowlisted POST or unreadable method, or .NET HTTP/exec mutation.
     function Get-WriteCall {
       param([string]$Path)
-      $forbidden = '^((Set-(?!AzContext$)|New-|Remove-|Update-|Clear-|Reset-|Stop-|Start-|Restart-|Grant-|Revoke-)(Az|Mg|Cs|AdminPowerApp|PowerApp))'
+      $forbidden = '^((Set-(?!AzContext$)|New-|Remove-|Update-|Clear-|Reset-|Stop-|Start-|Restart-|Grant-|Revoke-|Enable-|Disable-|Register-|Unregister-|Publish-|Send-|Deploy-|Push-)(Az|Mg|Cs|AdminPowerApp|PowerApp))'
       $tokens = $null
       $errors = $null
       $ast = [System.Management.Automation.Language.Parser]::ParseFile($Path, [ref]$tokens, [ref]$errors)
       $name = Split-Path $Path -Leaf
+
+      foreach ($fn in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
+        if ($fn.Name -match $forbidden) {
+          "$name line $($fn.Extent.StartLineNumber): forbidden function name $($fn.Name)"
+        }
+      }
+
       foreach ($cmd in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] }, $true)) {
-        $command = $cmd.GetCommandName()
-        if (-not $command) { continue }
         $at = "$name line $($cmd.Extent.StartLineNumber)"
+        $command = $cmd.GetCommandName()
+        $isCallOp = $cmd.InvocationOperator -in @(
+          [System.Management.Automation.Language.TokenKind]::Ampersand,
+          [System.Management.Automation.Language.TokenKind]::Dot
+        )
+
+        if (-not $command) {
+          if ($isCallOp) {
+            if ($cmd.InvocationOperator -eq [System.Management.Automation.Language.TokenKind]::Dot) {
+              "${at}: dot-source invocation to dynamic target ($($cmd.CommandElements[0].Extent.Text))"
+              continue
+            }
+            $first = $cmd.CommandElements[0]
+            $isAllowedClosureTarget = (
+              ($first -is [System.Management.Automation.Language.VariableExpressionAst] -and $first.VariablePath.DriveName -ne 'env') -or
+              ($first -is [System.Management.Automation.Language.IndexExpressionAst] -and $first.Target -is [System.Management.Automation.Language.VariableExpressionAst])
+            )
+            if (-not $isAllowedClosureTarget) {
+              "${at}: call operator '&' to unapproved target ($($first.Extent.Text))"
+            }
+          }
+          continue
+        }
+
         if ($command -match $forbidden) { "${at}: write cmdlet $command"; continue }
+        if ($script:blockedAliasesAndCmds.Contains($command)) { "${at}: blocked command or alias $command"; continue }
+
+        if ($command -eq 'az') {
+          $rawCmd = $cmd.Extent.Text
+          if ($rawCmd -match '(?i)\baz\s+account\s+(show|list)\b') { continue }
+          if ($rawCmd -match '(?i)\baz\s+rest\b') {
+            if ($rawCmd -match '(?i)--method\s+get\b') { continue }
+            if ($rawCmd -match '(?i)--method\s+post\b' -and $rawCmd -match 'Microsoft\.ResourceGraph/resources') { continue }
+          }
+          "${at}: unapproved az CLI invocation"
+          continue
+        }
+
+        if ($command -in @('chmod', '/bin/chmod') -and $name -eq 'AvdPseudonym.psm1') { continue }
+
+        if (-not (Test-ApprovedReadOnlyCommand -CommandName $command)) {
+          "${at}: unapproved command $command"
+          continue
+        }
+
+        if ($command -eq 'Add-Type') {
+          if ($cmd.Extent.Text -notmatch '(?i)-AssemblyName\s+System\.IO\.Compression') {
+            "${at}: Add-Type outside System.IO.Compression allowlist"
+          }
+          continue
+        }
+
+        if ($command -eq 'New-Object') {
+          if ($cmd.Extent.Text -match '(?i)\b(WebClient|HttpClient|HttpRequestMessage|HttpWebRequest|ProcessStartInfo|System\.Diagnostics\.Process)\b') {
+            "${at}: forbidden .NET type in New-Object"
+          }
+          continue
+        }
+
         if ($command -notin @('Invoke-AzRestMethod', 'Invoke-RestMethod', 'Invoke-WebRequest', 'Invoke-MgGraphRequest')) { continue }
         # Read the parameters from this command's own elements, never from nested commands or strings.
         $elements = @($cmd.CommandElements)
@@ -68,13 +171,38 @@ Describe 'PowerShell AST read-only guard' {
         }
         if ($splatted) { "${at}: $command with splatted parameters the test can't read"; continue }
         $method = $arguments['method']
-        if (-not $method) { continue }
+        if (-not $method) {
+          if ($command -in @('Invoke-RestMethod', 'Invoke-WebRequest')) {
+            "${at}: $command requires explicit -Method GET"
+          }
+          continue
+        }
         if ($method -isnot [System.Management.Automation.Language.StringConstantExpressionAst]) { "${at}: $command with a method the test can't read ($($method.Extent.Text))"; continue }
         $verb = $method.Value.ToUpperInvariant()
         if ($verb -in @('PUT', 'PATCH', 'DELETE', 'MERGE')) { "${at}: $command -Method $verb"; continue }
         if ($verb -eq 'POST') {
           $target = foreach ($key in 'path', 'uri') { if ($arguments[$key]) { $arguments[$key].Extent.Text.Split('?')[0] } }
           if (-not @($script:postAllowlist | Where-Object { "$target" -match $_.Pattern })) { "${at}: $command -Method POST outside the allowlist" }
+        } elseif ($verb -ne 'GET') {
+          "${at}: $command -Method $verb not in GET/POST allowlist"
+        }
+      }
+
+      foreach ($im in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)) {
+        $at = "$name line $($im.Extent.StartLineNumber)"
+        $exprText = $im.Expression.Extent.Text
+        $memberName = $im.Member.Extent.Text
+        if ($memberName -eq 'Create' -and $exprText -match '(?i)scriptblock') {
+          "${at}: forbidden [scriptblock]::Create"
+        } elseif ($exprText -match '(?i)\b(WebClient|HttpClient|HttpRequestMessage|HttpWebRequest|System\.Diagnostics\.Process)\b') {
+          "${at}: forbidden .NET HTTP/Process invocation on $exprText"
+        }
+      }
+
+      foreach ($me in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.MemberExpressionAst] -and $n -isnot [System.Management.Automation.Language.InvokeMemberExpressionAst] }, $true)) {
+        $exprText = $me.Expression.Extent.Text
+        if ($exprText -match '(?i)\b(System\.Net\.WebClient|System\.Net\.Http\.HttpClient|System\.Net\.Http\.HttpRequestMessage|System\.Net\.HttpWebRequest)\b') {
+          "$name line $($me.Extent.StartLineNumber): forbidden .NET HTTP client reference $exprText"
         }
       }
     }
@@ -122,6 +250,45 @@ Describe 'PowerShell AST read-only guard' {
     $found.Count | Should -Be 12
     ($found -join "`n") | Should -Match 'line 1: write cmdlet Remove-AzResourceGroup'
     ($found -join "`n") | Should -Match 'line 6: .*method the test can.t read'
+  }
+
+  It 'blocks unapproved commands, Invoke-Expression, aliases (iex/irm/iwr/sal), call operators, Invoke-RestMethod POST, and .NET WebClient/HttpClient mutations' {
+    $plantedAllowlist = Join-Path $TestDrive 'planted-allowlist.ps1'
+    @(
+      'Invoke-Expression "Write-Host hi"',
+      'iex "Write-Host hi"',
+      'irm https://example.invalid -Method Post',
+      'iwr https://example.invalid -Method Put',
+      'sal myalias Invoke-Expression',
+      '& "Invoke-Expression" "x"',
+      '& ([scriptblock]::Create("Write-Host hi"))',
+      '. $untrustedScript',
+      'Invoke-RestMethod -Method POST -Uri https://example.invalid/api',
+      '(New-Object System.Net.WebClient).UploadString("https://example.invalid", "x")',
+      '[System.Net.Http.HttpClient]::new().PostAsync("https://example.invalid", $null)',
+      'Unapproved-Cmdlet -Foo bar',
+      'Add-Type -TypeDefinition "public class Evil {}"',
+      'Get-AzContext',
+      'Test-Path ./x'
+    ) | Set-Content $plantedAllowlist
+    $found = @(Get-WriteCall -Path $plantedAllowlist)
+    foreach ($lineNum in 1..13) {
+      ($found | Where-Object { $_ -match "line ${lineNum}:" }) | Should -Not -BeNullOrEmpty -Because "line $lineNum is disallowed"
+    }
+    ($found | Where-Object { $_ -match 'line (14|15):' }) | Should -BeNullOrEmpty
+    ($found -join "`n") | Should -Match 'line 1: blocked command or alias Invoke-Expression'
+    ($found -join "`n") | Should -Match 'line 2: blocked command or alias iex'
+    ($found -join "`n") | Should -Match 'line 3: blocked command or alias irm'
+    ($found -join "`n") | Should -Match 'line 4: blocked command or alias iwr'
+    ($found -join "`n") | Should -Match 'line 5: blocked command or alias sal'
+    ($found -join "`n") | Should -Match 'line 6: blocked command or alias Invoke-Expression'
+    ($found -join "`n") | Should -Match 'line 7: .*unapproved target'
+    ($found -join "`n") | Should -Match 'line 8: dot-source invocation'
+    ($found -join "`n") | Should -Match 'line 9: Invoke-RestMethod -Method POST outside the allowlist'
+    ($found -join "`n") | Should -Match 'line 10: forbidden \.NET type in New-Object'
+    ($found -join "`n") | Should -Match 'line 11: forbidden \.NET HTTP'
+    ($found -join "`n") | Should -Match 'line 12: unapproved command Unapproved-Cmdlet'
+    ($found -join "`n") | Should -Match 'line 13: Add-Type outside System\.IO\.Compression'
   }
 }
 

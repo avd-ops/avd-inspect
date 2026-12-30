@@ -1,0 +1,13 @@
+# Require owner review on workflows, governance, vendored standards, read-only guardrails, and release packaging.
+.github/workflows/**                 @nickprignano
+.github/dependabot.yml               @nickprignano
+.github/CODEOWNERS                   @nickprignano
+standards/**                         @nickprignano
+assess/PINS.json                     @nickprignano
+contracts/PINS.json                  @nickprignano
+checks/PINS.json                     @nickprignano
+tests/ReadOnlyGuard.Tests.ps1        @nickprignano
+scripts/Build-AvdToolkitRelease.ps1  @nickprignano
+scripts/Build-AvdLocalRelease.ps1    @nickprignano
+scripts/verify-release-notice.mjs    @nickprignano
+site/assets/disclaimer.json          @nickprignano

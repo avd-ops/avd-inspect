@@ -4,6 +4,20 @@
    JSON export/import via avdcs-portal-state/v1). It makes no network request: downloads are local blob URLs. */
 (function () {
   'use strict';
+  if (typeof location !== 'undefined' && location && typeof location.hostname === 'string' && location.hostname.toLowerCase().endsWith('.github.io')) {
+    if (typeof document !== 'undefined' && document.body) {
+      while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
+      const wrap = document.createElement('main');
+      wrap.className = 'wz-main';
+      const h1 = document.createElement('h1');
+      h1.textContent = 'Unsupported Host (GitHub Pages)';
+      const p = document.createElement('p');
+      p.textContent = 'This portal refuses to boot on *.github.io because GitHub Pages ignores HTTP Content-Security-Policy and frame-ancestors headers. Open https://avd-ops.app/assess/ or use the offline SLSA-attested release archive.';
+      wrap.append(h1, p);
+      document.body.append(wrap);
+    }
+    return;
+  }
   const core = window.AssessCore;
   const engine = window.AvdOpsEngine || {};
   // A copy published into a subscription names its repo and ref (portal-config.js); the defaults otherwise.

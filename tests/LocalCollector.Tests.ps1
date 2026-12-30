@@ -466,11 +466,16 @@ Describe 'Synthetic profile tree, junction/reparse guard and bundle zip generati
       Test-Path -LiteralPath (Join-Path $stageDir "site/interrogate/$igFile") -PathType Leaf | Should -BeTrue -Because "site/interrogate/$igFile must be staged"
     }
     Test-Path -LiteralPath (Join-Path $stageDir 'LICENSE') -PathType Leaf | Should -BeTrue
+    Test-Path -LiteralPath (Join-Path $stageDir 'NOTICE.md') -PathType Leaf | Should -BeTrue
+    Test-Path -LiteralPath (Join-Path $stageDir 'DISCLAIMER.txt') -PathType Leaf | Should -BeTrue
+    Test-Path -LiteralPath (Join-Path $stageDir 'standards/MANIFEST.json') -PathType Leaf | Should -BeTrue
     Test-Path -LiteralPath (Join-Path $stageDir 'tests') | Should -BeFalse
 
     $packed = & $builder -Root $script:root -StageDir $stageDir -ZipPath $zipPath -LocalScriptPath $localScript -PackOnly
     Test-Path -LiteralPath (Join-Path $stageDir 'SHA256SUMS.txt') -PathType Leaf | Should -BeTrue
     $sumsText = Get-Content -LiteralPath (Join-Path $stageDir 'SHA256SUMS.txt') -Raw
+    $sumsText | Should -Match '(?m)^[0-9a-f]{64}  NOTICE\.md$'
+    $sumsText | Should -Match '(?m)^[0-9a-f]{64}  DISCLAIMER\.txt$'
     $sumsText | Should -Match '(?m)^[0-9a-f]{64}  site/interrogate/index\.html$' -Because 'SHA256SUMS.txt must cover site/interrogate/index.html'
     $sumsText | Should -Match '(?m)^[0-9a-f]{64}  site/interrogate/workload-plan-core\.js$'
     $sumsText | Should -Match '(?m)^[0-9a-f]{64}  site/interrogate/interrogation-pack\.sha256$'

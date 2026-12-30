@@ -60,7 +60,7 @@ test('no estate without a finished facts run', () => {
 test('every block stands alone in Cloud Shell and only reads', () => {
   const settings = { subscriptions: 'Contoso Prod\nFabrikam Dev', validationSubscription: '', resourceGroup: 'rg-avd' };
   for (const cmd of [core.collectCommand(settings), core.analyzeCommand(settings), core.intakeCommand(core.buildIntake(answers).intake)]) {
-    assert.match(cmd, /git clone --quiet https:\/\/github\.com\/avd-ops\/avd-current-state\.git/);
+    assert.match(cmd, /git clone --quiet https:\/\/github\.com\/avd-ops\/avd-inspect\.git/);
     assert.match(cmd, /^Set-Location \$repo$/m);
     assert.doesNotMatch(cmd, /\b(New|Set|Update|Remove|Start|Stop|Restart)-Az/, 'no command that writes to Azure');
   }
@@ -334,25 +334,25 @@ test('a published copy pins its repo and commit SHA; non-allowlisted repos or mu
   try {
     assert.deepEqual(core.setSource({}, engineBlocks), { repoUrl: '', ref: '', ignored: [] });
     const plain = core.collectCommand({});
-    assert.match(plain, /git -C \$repo pull --ff-only --quiet } else { git clone --quiet https:\/\/github\.com\/avd-ops\/avd-current-state\.git \$repo }/);
-    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-current-state');
+    assert.match(plain, /git -C \$repo pull --ff-only --quiet } else { git clone --quiet https:\/\/github\.com\/avd-ops\/avd-inspect\.git \$repo }/);
+    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-inspect');
 
     const pinSha = '0123456789abcdef0123456789abcdef01234567';
-    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-current-state/', ref: pinSha }, engineBlocks), { repoUrl: 'https://github.com/avd-ops/avd-current-state', ref: pinSha, ignored: [] });
+    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-inspect/', ref: pinSha }, engineBlocks), { repoUrl: 'https://github.com/avd-ops/avd-inspect', ref: pinSha, ignored: [] });
     const pinned = core.collectCommand({}).split('\n');
-    assert.equal(pinned[0], "$repo = Join-Path $HOME 'avd-current-state-pinned'", 'its own clone: the default one keeps following main');
-    assert.equal(pinned[1], "if (Test-Path (Join-Path $repo '.git')) { git -C $repo remote set-url origin 'https://github.com/avd-ops/avd-current-state'; git -C $repo fetch --quiet --tags origin } else { git clone --quiet 'https://github.com/avd-ops/avd-current-state' $repo }");
-    assert.equal(pinned[2], `git -C $repo checkout --quiet --detach '${pinSha}'; if ($LASTEXITCODE) { throw 'This copy of the portal runs ${pinSha} from https://github.com/avd-ops/avd-current-state, and the clone could not check it out.' }`);
+    assert.equal(pinned[0], "$repo = Join-Path $HOME 'avd-inspect-pinned'", 'its own clone: the default one keeps following main');
+    assert.equal(pinned[1], "if (Test-Path (Join-Path $repo '.git')) { git -C $repo remote set-url origin 'https://github.com/avd-ops/avd-inspect'; git -C $repo fetch --quiet --tags origin } else { git clone --quiet 'https://github.com/avd-ops/avd-inspect' $repo }");
+    assert.equal(pinned[2], `git -C $repo checkout --quiet --detach '${pinSha}'; if ($LASTEXITCODE) { throw 'This copy of the portal runs ${pinSha} from https://github.com/avd-ops/avd-inspect, and the clone could not check it out.' }`);
     assert.equal(pinned[3], 'Set-Location $repo');
-    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-current-state');
+    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-inspect');
 
-    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-current-state.git' }, engineBlocks).ignored, []);
-    assert.match(core.collectCommand({}), /remote set-url origin 'https:\/\/github\.com\/avd-ops\/avd-current-state\.git'; git -C \$repo pull --ff-only --quiet/, 'no ref: follow the default branch');
-    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-current-state');
+    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-inspect.git' }, engineBlocks).ignored, []);
+    assert.match(core.collectCommand({}), /remote set-url origin 'https:\/\/github\.com\/avd-ops\/avd-inspect\.git'; git -C \$repo pull --ff-only --quiet/, 'no ref: follow the default branch');
+    assert.equal(core.repoWebUrl(), 'https://github.com/avd-ops/avd-inspect');
 
     for (const bad of [
       { repoUrl: 'https://evil.example/a/b' },
-      { repoUrl: 'https://github.com/contoso/avd-current-state' },
+      { repoUrl: 'https://github.com/contoso/avd-inspect' },
       { repoUrl: "https://github.com/a/b'; rm -rf ~" },
       { repoUrl: 'https://github.com/a/../b' }
     ]) {
@@ -360,10 +360,10 @@ test('a published copy pins its repo and commit SHA; non-allowlisted repos or mu
       assert.equal(core.collectCommand({}), plain);
     }
     for (const badRef of ['v1.2.0', 'main', '0123456', '0123456789ABCDEF0123456789ABCDEF01234567', "main'; x"]) {
-      assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-current-state', ref: badRef }, engineBlocks).ignored, ['ref'], badRef);
+      assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-inspect', ref: badRef }, engineBlocks).ignored, ['ref'], badRef);
     }
     assert.deepEqual(core.setSource({ ref: pinSha }, engineBlocks).ignored, ['ref'], 'a ref needs its repo');
-    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-current-state' }, null).ignored, ['repoUrl'], 'no checker, no value');
+    assert.deepEqual(core.setSource({ repoUrl: 'https://github.com/avd-ops/avd-inspect' }, null).ignored, ['repoUrl'], 'no checker, no value');
   } finally { core.setSource({}, engineBlocks); }
 });
 
