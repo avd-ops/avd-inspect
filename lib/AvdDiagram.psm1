@@ -1728,15 +1728,22 @@ function Build-AvdTopologyModel {
         $assignedUser = "$(Get-AvdAsBuiltProp $r 'AssignedUser' (Get-AvdAsBuiltProp $r 'properties.assignedUser' ''))"
         if ($assignedUser) { Add-DiagramSourceName -Set $sourceNameSet -Value $assignedUser }
 
-        $dedupKey = if ($shId) { $shId } else { "$($entry.SubFolder)|$hpName|$shLeaf" }
-        if (-not $seenSh.Add($dedupKey)) { continue }
-
         $hpObj = $null
         if ($shId -match '^(.+?)/sessionhosts/' -and $hpById.ContainsKey($Matches[1])) {
             $hpObj = $hpById[$Matches[1]]
         } elseif ($hpName -and $hpByName.ContainsKey($hpName.ToLowerInvariant())) {
             $hpObj = $hpByName[$hpName.ToLowerInvariant()]
         }
+        $hpKey = if ($null -ne $hpObj -and $hpObj.id) {
+            $hpObj.id
+        } elseif ($hpName) {
+            "$($entry.SubFolder)|$($hpName.ToLowerInvariant())"
+        } else {
+            $entry.SubFolder
+        }
+        $shShortLeaf = if ($shLeaf) { $shLeaf.ToLowerInvariant() } else { '' }
+        $dedupKey = if ($shShortLeaf) { "$hpKey|$shShortLeaf" } elseif ($shId) { $shId } else { "$hpKey|$($shRawName.ToLowerInvariant())" }
+        if (-not $seenSh.Add($dedupKey)) { continue }
         $vmResId = ConvertTo-NormalizedArmId "$(Get-AvdAsBuiltProp $r 'ResourceId' (Get-AvdAsBuiltProp $r 'properties.resourceId' ''))"
         $vmObj = $null
         if ($vmResId -and $vmsById.ContainsKey($vmResId)) {
@@ -2499,7 +2506,10 @@ function New-AvdDiagramViewGraph {
             $stIdx = 0
             foreach ($st in @($Model.storageAccounts | Select-Object -First 12)) {
                 $nid = "st_$stIdx"; $stIdx++
-                $lbl = if ($st.sku) { "$($st.sku) | $($st.identityAuth)" } else { 'Storage Account' }
+                $stParts = @()
+                if (-not [string]::IsNullOrWhiteSpace($st.sku)) { $stParts += $st.sku }
+                if (-not [string]::IsNullOrWhiteSpace($st.identityAuth)) { $stParts += $st.identityAuth }
+                $lbl = if ($stParts.Count -gt 0) { $stParts -join ' | ' } else { 'Storage Account' }
                 & $addNode $nid $st.name $lbl 'resource' 'storage' 3 '' 'storage'
                 $dataNodeIds.Add($nid)
             }
@@ -4022,15 +4032,15 @@ function Export-AvdDiagramBundle {
         $stagedFiles = New-Object 'System.Collections.Generic.List[string]'
         $fileHashes = New-Object 'System.Collections.Generic.List[object]'
         $renderedViews = New-Object 'System.Collections.Generic.List[object]'
-        $totalBundleBytes = [long]0
+        $bundleMetrics = @{ TotalBytes = [long]0 }
         $sha = [System.Security.Cryptography.SHA256]::Create()
 
         $recordArtifact = {
             param([string]$RelName, [byte[]]$Bytes, [string]$ValFormat)
             $null = Test-AvdDiagramRedaction -Content ($utf8NoBom.GetString($Bytes)) -Format $ValFormat -Mode $Mode -SourceNames $rawModel.sourceNames -ThrowOnFailure
-            $totalBundleBytes += $Bytes.Length
-            if ($totalBundleBytes -gt $script:MaxBundleBytes) {
-                throw "Diagram bundle exceeded 30 MiB ceiling ($totalBundleBytes bytes)."
+            $bundleMetrics.TotalBytes += [long]$Bytes.Length
+            if ($bundleMetrics.TotalBytes -gt $script:MaxBundleBytes) {
+                throw "Diagram bundle exceeded 30 MiB ceiling ($($bundleMetrics.TotalBytes) bytes)."
             }
             $target = Join-Path $workStageDir $RelName
             [System.IO.File]::WriteAllBytes((ConvertTo-DiagramSafeLongPath -Path $target), $Bytes)
@@ -4153,7 +4163,7 @@ function Export-AvdDiagramBundle {
             }
 
             if ($logPath) {
-                Write-AvdAsBuiltLogEntry -LogPath $logPath -EventCode 'BUNDLE_OK' -Detail "views=$($renderedViews.Count) files=$($stagedFiles.Count) bytes=$totalBundleBytes" -MaxLogBytes $script:MaxLogBytes -Deterministic:$Deterministic
+                Write-AvdAsBuiltLogEntry -LogPath $logPath -EventCode 'BUNDLE_OK' -Detail "views=$($renderedViews.Count) files=$($stagedFiles.Count) bytes=$($bundleMetrics.TotalBytes)" -MaxLogBytes $script:MaxLogBytes -Deterministic:$Deterministic
                 $logText = [System.IO.File]::ReadAllText((ConvertTo-DiagramSafeLongPath -Path $logPath), $utf8NoBom)
                 $null = Test-AvdDiagramRedaction -Content $logText -Format 'Log' -Mode $Mode -SourceNames $rawModel.sourceNames -ThrowOnFailure
                 $stagedFiles.Add('diagram.log')
@@ -4173,7 +4183,7 @@ function Export-AvdDiagramBundle {
             PseudonymKeySource = $effectiveKeySource
             Views              = $renderedViews.ToArray()
             Files              = $stagedFiles.ToArray()
-            TotalBytes         = [long]$totalBundleBytes
+            TotalBytes         = [long]$bundleMetrics.TotalBytes
             ReportJson         = $reportObj
         }
     } finally {

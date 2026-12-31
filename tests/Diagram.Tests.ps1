@@ -626,3 +626,65 @@ Describe 'Peering gateway transit, MG chain order, and SVG label Z-order & routi
     $jsonOk.Passed | Should -BeTrue
   }
 }
+
+Describe 'Session host deduplication, storage subtitle formatting, and bundle byte totals' {
+  It 'deduplicates session hosts present in both avd-session-hosts.json and rebuild resources' {
+    $pkg = New-RichTopologyPackage -BaseDir (Join-Path $TestDrive 'dedup-sh-pkg')
+    $sub1 = Join-Path $pkg 'sub-contoso-avd'
+    $res1 = Join-Path $sub1 'rebuild/resources'
+    $sub1Guid = '00000000-0000-0000-0000-000000000001'
+    $hpId = "/subscriptions/$sub1Guid/resourceGroups/rg-contoso-avd/providers/Microsoft.DesktopVirtualization/hostPools/hp-contoso-pooled"
+    $vm1Id = "/subscriptions/$sub1Guid/resourceGroups/rg-contoso-avd/providers/Microsoft.Compute/virtualMachines/vm-contoso-01"
+    $vm2Id = "/subscriptions/$sub1Guid/resourceGroups/rg-contoso-avd/providers/Microsoft.Compute/virtualMachines/vm-contoso-02"
+
+    Write-DiagJson -Path (Join-Path $sub1 'avd-session-hosts.json') -Data @(
+      @{ HostPool = 'hp-contoso-pooled'; Name = 'hp-contoso-pooled/vm-contoso-01'; ResourceId = $vm1Id; Status = 'Available' },
+      @{ HostPool = 'hp-contoso-pooled'; Name = 'hp-contoso-pooled/vm-contoso-02'; ResourceId = $vm2Id; Status = 'Available' }
+    )
+    Write-DiagJson -Path (Join-Path $res1 'microsoft.desktopvirtualization-hostpools-sessionhosts.json') -Data @(
+      @{ id = "$hpId/sessionhosts/vm-contoso-01"; name = 'hp-contoso-pooled/vm-contoso-01'; properties = @{ resourceId = $vm1Id; status = 'Available' } },
+      @{ id = "$hpId/sessionhosts/vm-contoso-02"; name = 'hp-contoso-pooled/vm-contoso-02'; properties = @{ resourceId = $vm2Id; status = 'Available' } }
+    )
+
+    $ir = Build-AvdTopologyModel -PackageRoot $pkg
+    $ir.hostPools[0].sessionHostCount | Should -Be 2
+    $ir.hostPools[0].availableCount | Should -Be 2
+
+    $outDir = Join-Path $TestDrive 'dedup-sh-out'
+    $null = Export-AvdDiagramBundle -PackagePath $pkg -OutputPath $outDir -Mode Unredacted -Views @('avd-logical') -Format @('Svg') -Deterministic
+    $avdSvg = [System.IO.File]::ReadAllText((Join-Path $outDir 'avd-logical.svg'))
+    $avdSvg | Should -Match 'Pooled \| 2/2 hosts'
+    $avdSvg | Should -Not -Match '4/4 hosts'
+  }
+
+  It 'omits trailing separator on storage subtitle when identityAuth is empty' {
+    $pkg = New-RichTopologyPackage -BaseDir (Join-Path $TestDrive 'st-sub-pkg')
+    $res1 = Join-Path $pkg 'sub-contoso-avd/rebuild/resources'
+    $sub1Guid = '00000000-0000-0000-0000-000000000001'
+    $stId = "/subscriptions/$sub1Guid/resourceGroups/rg-contoso-avd/providers/Microsoft.Storage/storageAccounts/stcontosoprofiles"
+    Write-DiagJson -Path (Join-Path $res1 'microsoft.storage-storageaccounts.json') -Data @(
+      @{ id = $stId; name = 'stcontosoprofiles'; sku = @{ name = 'StandardV2_LRS' }; properties = @{} }
+    )
+
+    $outDir = Join-Path $TestDrive 'st-sub-out'
+    $null = Export-AvdDiagramBundle -PackagePath $pkg -OutputPath $outDir -Mode Unredacted -Views @('avd-logical') -Format @('Svg', 'Mermaid') -Deterministic
+    $avdSvg = [System.IO.File]::ReadAllText((Join-Path $outDir 'avd-logical.svg'))
+    $avdMmd = [System.IO.File]::ReadAllText((Join-Path $outDir 'avd-logical.mmd'))
+    $avdSvg | Should -Match '>StandardV2_LRS</text>'
+    $avdSvg | Should -Not -Match 'StandardV2_LRS \| '
+    $avdMmd | Should -Match 'StandardV2_LRS'
+    $avdMmd | Should -Not -Match 'StandardV2_LRS \| '
+  }
+
+  It 'reports non-zero TotalBytes matching staged artifacts and logs non-zero bytes in diagram.log' {
+    $pkg = New-RichTopologyPackage -BaseDir (Join-Path $TestDrive 'bytes-pkg')
+    $outDir = Join-Path $TestDrive 'bytes-out'
+    $res = Export-AvdDiagramBundle -PackagePath $pkg -OutputPath $outDir -Mode Unredacted -Views @('All') -Format @('All') -Deterministic -Log
+    $res.TotalBytes | Should -BeGreaterThan 0
+    $expectedBytes = ($res.ReportJson.files | Measure-Object -Property bytes -Sum).Sum + (Get-Item -LiteralPath (Join-Path $outDir 'diagram-report.json')).Length
+    $res.TotalBytes | Should -Be $expectedBytes
+    $logText = [System.IO.File]::ReadAllText((Join-Path $outDir 'diagram.log'))
+    $logText | Should -Match "BUNDLE_OK.*bytes=$expectedBytes"
+    $logText | Should -Not -Match 'bytes=0'
+  }
+}
