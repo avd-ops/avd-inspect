@@ -185,6 +185,9 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Install Python schema validator
+        run: pip install --no-cache-dir --quiet jsonschema
+
       - name: Engine, page, and notice tests
         run: |
           node --test "tests/portal/*.test.mjs"
@@ -193,7 +196,6 @@ jobs:
 
       - name: Validate portal fixtures against vendored standards schemas (offline)
         run: |
-          pip install --no-cache-dir --quiet jsonschema
           python3 - <<'PY'
           import hashlib, json, jsonschema
           from pathlib import Path
