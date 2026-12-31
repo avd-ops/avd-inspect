@@ -112,7 +112,7 @@ test('the portal opens in the avd-ops shell bar, with the credit line', () => {
   assert.match(notice, /not a production-readiness certification, a compliance attestation or a security audit\./);
   assert.doesNotMatch(notice, /Not for production/i);
   assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="\.\/" aria-current="page">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
-  assert.match(html, /https:\/\/avd-ops\.app\/interrogate\//);
+  assert.match(html, /https:\/\/avd-ops\.app\/intake\//);
   const statusHtml = read('site/status/index.html');
   const statusBar = (statusHtml.match(/<header class="bar">([\s\S]*?)<\/header>/) || [])[1] || '';
   assert.match(statusBar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="\.\/" aria-current="page">Status<\/a>/);

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
-<title>Deterministic Design Interrogation</title>
-<meta name="description" content="Zero-LLM deterministic AVD design interrogation and workload planning workbench (ADR 0062 / ADR 0074). Verifies rule pack and pricing catalog via WebCrypto SHA-256 before parsing. Volatile in-memory state only.">
+<title>Design Intake</title>
+<meta name="description" content="Zero-LLM deterministic AVD Design Intake &amp; constraint checker and offline workload planner (ADR 0062 / ADR 0074). Verifies rule pack and pricing catalog via WebCrypto SHA-256 before parsing. Volatile in-memory state only.">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/avd-ops.css">
 <link rel="stylesheet" href="../assets/avd-ops-portal.css">
@@ -23,8 +23,8 @@
 <li>Reports hold details read from your subscription. Share or store them only where that subscription's details may go.</li></ul></div></details><!-- /shell:notice -->
 <div class="tools"><button class="iconbtn theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button></div></div></header>
 <main class="ig-wrap">
-  <h1>Deterministic Design Interrogation</h1>
-  <p class="purpose">Zero-LLM Dynamic CSP intake alignment and offline workload planning (ADR 0062 / ADR 0074). State stays strictly in volatile memory.</p>
+  <h1>Design Intake</h1>
+  <p class="purpose">Zero-LLM deterministic requirements intake, constraint checker, and offline workload planner (ADR 0062 / ADR 0074). State stays strictly in volatile memory.</p>
   <p id="pack-status" class="muted" role="status">Initializing pack and catalog integrity verification...</p>
 
   <section class="ig-card" aria-labelledby="preflight-title">
@@ -123,6 +123,6 @@
 <script defer src="pricing-catalog-data.js" integrity="sha384-WvTmgkWxzEY3i8h2nm8Eqv5XHsPfEyUuclxP5F0mGrm6QSFByLZfcfeEAcha+2yg"></script>
 <script defer src="interrogate-core.js" integrity="sha384-ycIiLJHxh6JguzWncN/4ATFJLvo/sbggtfjJDZjrYips5FdjGVK8ORlpRQ/Qi33F"></script>
 <script defer src="workload-plan-core.js" integrity="sha384-/EL9cRgirdxxzRi4vGiX1vpq8k8EoCjpzgXsazGqCjOHMu5RN/wTz1kw4sZXUWc1"></script>
-<script defer src="interrogate-ui.js" integrity="sha384-luVGQgFVJHiHLVxGUWUVpjjpG+TwaVMrLTaWJDBz6Z/URzv/gQr6PhdxM9443NVy"></script>
+<script defer src="interrogate-ui.js" integrity="sha384-oJGAdV1VylIPBCAVD25/sVrNBnOofOR2U6PmzAusQ34gLr//+nlX5buw8HR+R/RX"></script>
 </body>
 </html>
