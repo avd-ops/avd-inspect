@@ -66,7 +66,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 Authoritative lifecycle states live in `avd-ops` [`lifecycle.json`](https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json) (ADR 0084 consolidates the org to three active repositories, `avd-archive`, and archived read-only stubs):
 
 - **avd-ops** (active) is the front door: the website, KB, and centralized reusable CI workflows at avd-ops.dev.
-- **avd-inspect** (active) collects and validates what is deployed (standalone read-only PowerShell collector, validator, and `/interrogate/` portal; replaces archived `avd-current-state`).
+- **avd-inspect** (active) collects and validates what is deployed (standalone read-only PowerShell collector, validator, and `/intake/` (Design Intake) portal; replaces archived `avd-current-state`).
 - **avd-toolkit** (active) is the unified toolkit monorepo holding `standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`.
 - **avd-current-state**, **avd-assess**, **avd-benchmark**, **avd-landing-zone**, and **avd-swarm** are **archived** read-only stubs (consolidated into `avd-inspect` and `avd-toolkit`).
 - **avd-archive**, **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories). The optional Liquidware partner tier moved out of the org to `nickprignano/lw-automation`.
@@ -74,7 +74,7 @@ Authoritative lifecycle states live in `avd-ops` [`lifecycle.json`](https://gith
 ## This repo
 
 `avd-inspect` (replaces archived `avd-current-state`) collects and validates what an AVD estate has deployed: the collector, the
-deployment validator, facts and drift, the assessment portal, and `/interrogate/`. Specs are in [docs/](docs/).
+deployment validator, facts and drift, the assessment portal, and `/intake/` (Design Intake). Specs are in [docs/](docs/).
 
 CI (`.github/workflows/test.yml`) runs:
 

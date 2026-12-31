@@ -15,7 +15,7 @@
 <body class="portal shell">
 <!-- The avd-ops shell (avd-ops docs/design-system.md, "Shell"): the brand bar and switcher shared with avd-ops.dev and the deployment portal. -->
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/" aria-current="true">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/" aria-current="true">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
 <!-- shell:notice --><details class="notice" id="disclaimer"><summary><strong class="long">Read-only community tool. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time as an open-source community tool. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Designed for read-only inspection of live or lab AVD estates. This output is read-only evidence, not a production-readiness certification, a compliance attestation or a security audit.</li>
@@ -174,7 +174,7 @@
       <div class="actions"><a class="btnlink secondary" id="intake-download" href="#" download="intake.json">Download intake.json</a><span class="quiet">It holds no names, so this block is safe to paste.</span></div>
     </div>
     <details class="more"><summary>About the notes and intake.json</summary>
-      <p>Notes only for now; the structured use case record comes with the <code>avd-toolkit</code> (<code>standards/</code>) discovery guide and the <a href="https://avd-ops.app/interrogate/">deterministic design interrogation</a> workbench. Importing <code>avd-linecheck</code> exports folds banded user ratings, symptom chips and per-network reachability into <code>intake.json</code> (with zero free text). The block writes <code>intake.json</code> beside the evidence packages, where the validator reads it.</p>
+      <p>Notes only for now; the structured use case record comes with the <code>avd-toolkit</code> (<code>standards/</code>) discovery guide and the <a href="https://avd-ops.app/intake/">Design Intake</a> workbench. Importing <code>avd-linecheck</code> exports folds banded user ratings, symptom chips and per-network reachability into <code>intake.json</code> (with zero free text). The block writes <code>intake.json</code> beside the evidence packages, where the validator reads it.</p>
     </details>
   </section>
 
@@ -209,7 +209,7 @@
       <div class="result-line" id="review-planes"></div>
       <div class="result-line hidden" id="review-sentiment"></div>
       <section class="design-panel hidden" id="review-design" aria-label="Design scopes and constraints"></section>
-      <p class="muted hidden" id="review-interrogate-hint">This report has no scoped design metadata. Run the <a href="https://avd-ops.app/interrogate/">AVD Interrogate interview</a> to generate <code>avd-intake/v2</code> and re-run <code>avd_current_state_facts.ps1 -Assess -IntakePath (Join-Path $out 'intake.json')</code>.</p>
+      <p class="muted hidden" id="review-interrogate-hint">This report has no scoped design metadata. Run <a href="https://avd-ops.app/intake/">AVD Design Intake</a> to generate <code>avd-intake/v2</code> and re-run <code>avd_current_state_facts.ps1 -Assess -IntakePath (Join-Path $out 'intake.json')</code>.</p>
       <details class="more" id="review-diagram-panel">
         <summary>As-is architecture &amp; network diagram</summary>
         <p class="muted">Generated from your Assessment Report (<code>assessment.json</code><span class="dev-id">, C21</span>) findings and Discovery Intake (<code>intake.json</code><span class="dev-id">, C19</span>) answers across all five control planes and four Azure architecture zones.</p>

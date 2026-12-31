@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
-<title>Deterministic Design Interrogation</title>
-<meta name="description" content="Zero-LLM deterministic AVD design interrogation and workload planning workbench (ADR 0062 / ADR 0074). Verifies rule pack and pricing catalog via WebCrypto SHA-256 before parsing. Volatile in-memory state only.">
+<title>Design Intake</title>
+<meta name="description" content="Zero-LLM deterministic AVD Design Intake &amp; constraint checker and offline workload planner (ADR 0062 / ADR 0074). Verifies rule pack and pricing catalog via WebCrypto SHA-256 before parsing. Volatile in-memory state only.">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/avd-ops.css">
-<link rel="stylesheet" href="../assets/avd-ops-portal.css">
-<link rel="stylesheet" href="../assets/avd-ops-shell.css">
-<link rel="stylesheet" href="interrogate.css" integrity="sha384-5V9J3kL8bpVN3UtbqpR37G0+tLmZGncjtancoe4eUyX6ZnaOjoD3jdWBMXcH5yXr">
-<script src="../assets/portal-theme.js" integrity="sha384-k4EAmVkKmi9NuLTfvKFH3noMF7Qd/DK9irVfHjq6Rd7oyDfrY2xB3BdOkz20GkIR"></script>
+<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-Atn1I5IUJ03jdf0iIE5mdmLhmAIM6DM9fw+sTHV838SDvj9NVm4qV2YlbiBfeF0E" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-HdCEdvg8XfhCxJw2uCqGS1py0sfYK1aIgOwl/krNppM0RMfvI1mgVblY4f/xVOpV" crossorigin="anonymous">
+<link rel="stylesheet" href="interrogate.css" integrity="sha384-5V9J3kL8bpVN3UtbqpR37G0+tLmZGncjtancoe4eUyX6ZnaOjoD3jdWBMXcH5yXr" crossorigin="anonymous">
+<script src="../assets/portal-theme.js" integrity="sha384-k4EAmVkKmi9NuLTfvKFH3noMF7Qd/DK9irVfHjq6Rd7oyDfrY2xB3BdOkz20GkIR" crossorigin="anonymous"></script>
 </head>
 <body class="portal shell">
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/" aria-current="true">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/" aria-current="true">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
 <!-- shell:notice --><details class="notice" id="disclaimer"><summary><strong class="long">Read-only community tool. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time as an open-source community tool. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Designed for read-only inspection of live or lab AVD estates. This output is read-only evidence, not a production-readiness certification, a compliance attestation or a security audit.</li>
@@ -23,8 +23,8 @@
 <li>Reports hold details read from your subscription. Share or store them only where that subscription's details may go.</li></ul></div></details><!-- /shell:notice -->
 <div class="tools"><button class="iconbtn theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2.2M10 16v2.2M1.8 10H4M16 10h2.2M4.2 4.2l1.6 1.6M14.2 14.2l1.6 1.6M4.2 15.8l1.6-1.6M14.2 5.8l1.6-1.6"/></svg><svg class="moon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 12.4A7 7 0 0 1 7.6 3.5a7 7 0 1 0 8.9 8.9Z"/></svg></button></div></div></header>
 <main class="ig-wrap">
-  <h1>Deterministic Design Interrogation</h1>
-  <p class="purpose">Zero-LLM Dynamic CSP intake alignment and offline workload planning (ADR 0062 / ADR 0074). State stays strictly in volatile memory.</p>
+  <h1>Design Intake</h1>
+  <p class="purpose">Zero-LLM deterministic requirements intake, constraint checker, and offline workload planner (ADR 0062 / ADR 0074). State stays strictly in volatile memory.</p>
   <p id="pack-status" class="muted" role="status">Initializing pack and catalog integrity verification...</p>
 
   <section class="ig-card" aria-labelledby="preflight-title">
@@ -117,12 +117,12 @@
   <!-- shell:disclaimer-footer --><footer class="disclaimer">Read-only community tool. Use at your own risk. No warranty. Provided &quot;as is&quot;, without warranty of any kind, under the <a href="https://github.com/avd-ops/avd-inspect/blob/main/LICENSE">MIT License</a>. You use it at your own risk and own any Azure charges incurred. Built on my own time as an open-source community tool. Not affiliated with, endorsed by or supported by my employer or Microsoft.</footer><!-- /shell:disclaimer-footer -->
   <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p>
 </main>
-<script defer src="interrogation-pack-pin.js" integrity="sha384-lEoHoZoCTGhB17cQ/DGi7bh+0l4lfsA6JhFISSZCy/+Zkdog4Z1AYQ4lkEeNVvCc"></script>
-<script defer src="interrogation-pack-data.js" integrity="sha384-rozx/AAs4ys2xXLz2qlwqaQm1le0Zpq443uyu2hNntoOTGMj0COWOUiz/UqPMPyV"></script>
-<script defer src="pricing-catalog-pin.js" integrity="sha384-UgqU/YI7fQtxwobRrO9tYhtHojPG0bTTQSEJC6zMt9+JOU1gokQ6vrI9k48xzijP"></script>
-<script defer src="pricing-catalog-data.js" integrity="sha384-WvTmgkWxzEY3i8h2nm8Eqv5XHsPfEyUuclxP5F0mGrm6QSFByLZfcfeEAcha+2yg"></script>
-<script defer src="interrogate-core.js" integrity="sha384-ycIiLJHxh6JguzWncN/4ATFJLvo/sbggtfjJDZjrYips5FdjGVK8ORlpRQ/Qi33F"></script>
-<script defer src="workload-plan-core.js" integrity="sha384-/EL9cRgirdxxzRi4vGiX1vpq8k8EoCjpzgXsazGqCjOHMu5RN/wTz1kw4sZXUWc1"></script>
-<script defer src="interrogate-ui.js" integrity="sha384-luVGQgFVJHiHLVxGUWUVpjjpG+TwaVMrLTaWJDBz6Z/URzv/gQr6PhdxM9443NVy"></script>
+<script defer src="interrogation-pack-pin.js" integrity="sha384-lEoHoZoCTGhB17cQ/DGi7bh+0l4lfsA6JhFISSZCy/+Zkdog4Z1AYQ4lkEeNVvCc" crossorigin="anonymous"></script>
+<script defer src="interrogation-pack-data.js" integrity="sha384-rozx/AAs4ys2xXLz2qlwqaQm1le0Zpq443uyu2hNntoOTGMj0COWOUiz/UqPMPyV" crossorigin="anonymous"></script>
+<script defer src="pricing-catalog-pin.js" integrity="sha384-UgqU/YI7fQtxwobRrO9tYhtHojPG0bTTQSEJC6zMt9+JOU1gokQ6vrI9k48xzijP" crossorigin="anonymous"></script>
+<script defer src="pricing-catalog-data.js" integrity="sha384-WvTmgkWxzEY3i8h2nm8Eqv5XHsPfEyUuclxP5F0mGrm6QSFByLZfcfeEAcha+2yg" crossorigin="anonymous"></script>
+<script defer src="interrogate-core.js" integrity="sha384-ycIiLJHxh6JguzWncN/4ATFJLvo/sbggtfjJDZjrYips5FdjGVK8ORlpRQ/Qi33F" crossorigin="anonymous"></script>
+<script defer src="workload-plan-core.js" integrity="sha384-/EL9cRgirdxxzRi4vGiX1vpq8k8EoCjpzgXsazGqCjOHMu5RN/wTz1kw4sZXUWc1" crossorigin="anonymous"></script>
+<script defer src="interrogate-ui.js" integrity="sha384-oJGAdV1VylIPBCAVD25/sVrNBnOofOR2U6PmzAusQ34gLr//+nlX5buw8HR+R/RX" crossorigin="anonymous"></script>
 </body>
 </html>

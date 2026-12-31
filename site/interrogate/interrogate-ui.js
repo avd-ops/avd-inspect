@@ -1038,7 +1038,7 @@
   }
 
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    if (!refuseGithubPagesBoot('https://avd-ops.app/interrogate/')) {
+    if (!refuseGithubPagesBoot('https://avd-ops.app/intake/')) {
       window.addEventListener('pagehide', wipeVolatileState);
       window.addEventListener('pageshow', (event) => {
         if (event && event.persisted) {
