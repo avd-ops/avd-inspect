@@ -1,5 +1,5 @@
 name: Feature request
-description: Something avd-current-state should do.
+description: Something avd-inspect should do.
 title: "Feature: "
 labels: [submission, needs-triage, "type:feature"]
 body:

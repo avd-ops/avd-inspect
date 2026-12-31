@@ -1,12 +1,12 @@
 # Sample: a daily, read-only drift check of one landing zone, for the operator's PRIVATE repository
-# (avd-current-state docs/drift-spec.md section 3.3). Never run it in a public repository: the report
+# (avd-inspect docs/drift-spec.md section 3.3). Never run it in a public repository: the report
 # holds resource names and values.
 #
 # Read-only community tool, provided as is without warranty (MIT License).
 # Not affiliated with the author's employer or with Microsoft.
 #
 # To use it, in the private repository:
-#   1. Copy this file to .github/workflows/drift.yml and set AVD_CURRENT_STATE_COMMIT to a commit you reviewed.
+#   1. Copy this file to .github/workflows/drift.yml and set AVD_INSPECT_COMMIT to a commit you reviewed.
 #   2. Set up the optional avd-ops-reader for this repository (docs/reader-identity.md) with Reader on the
 #      subscription (-Subscription), since the deployment records live there. It creates the environment
 #      'avd-reader' (default branch only) and its federated credential. Set the repository variables
@@ -43,7 +43,7 @@ jobs:
     environment: avd-reader
     timeout-minutes: 30
     env:
-      AVD_CURRENT_STATE_COMMIT: 0000000000000000000000000000000000000000
+      AVD_INSPECT_COMMIT: 0000000000000000000000000000000000000000
       AVD_ENVIRONMENT: ${{ vars.AVD_ENVIRONMENT }}
       DIGEST_INPUT: ${{ inputs.digest }}
     steps:
@@ -82,7 +82,7 @@ jobs:
               echo "## Drift check skipped: the reader isn't set up"
               echo
               echo "Missing repository variables:$missing."
-              echo "Set up avd-ops-reader (avd-current-state docs/reader-identity.md), then set the variables above (step 2 at the top of this workflow)."
+              echo "Set up avd-ops-reader (avd-inspect docs/reader-identity.md), then set the variables above (step 2 at the top of this workflow)."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "DRIFT_CONFIGURED=false" >> "$GITHUB_ENV"
           else
@@ -97,13 +97,13 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
-      - name: Check out avd-current-state at the reviewed commit
+      - name: Check out avd-inspect at the reviewed commit
         if: env.DRIFT_CONFIGURED == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: avd-ops/avd-current-state
-          ref: ${{ env.AVD_CURRENT_STATE_COMMIT }}
-          path: avd-current-state
+          repository: avd-ops/avd-inspect
+          ref: ${{ env.AVD_INSPECT_COMMIT }}
+          path: avd-inspect
           persist-credentials: false
 
       - name: Sign in as avd-ops-reader (federated, no secret)
@@ -124,7 +124,7 @@ jobs:
           $arguments = @{ Environment = $env:AVD_ENVIRONMENT; ConfigPath = './private/drift'; OutputPath = './output' }
           if ($env:DRIFT_LAST_SUCCESS) { $arguments.LastSuccess = $env:DRIFT_LAST_SUCCESS }
           if ([datetime]::UtcNow.DayOfWeek -eq 'Monday' -or $env:DIGEST_INPUT -eq 'true') { $arguments.Digest = $true }
-          & ./avd-current-state/avd_current_state_drift.ps1 @arguments
+          & ./avd-inspect/avd_current_state_drift.ps1 @arguments
           "code=$LASTEXITCODE" >> $env:GITHUB_OUTPUT
           exit 0
 

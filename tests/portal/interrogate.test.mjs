@@ -876,26 +876,25 @@ test('Gate 13: browser CSP, _headers frame-ancestors, exact SRI sha384 hashes, b
   const switcher = (html.match(/<nav class="switcher"[^>]*>([\s\S]*?)<\/nav>/) || [])[1] || '';
   assert.equal(
     switcher,
-    '<a href="https://avd-ops.dev/">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="https://avd-ops.app/status/">Status</a>',
-    'switcher links must include Workbench after Docs and canonical Assess/Status URLs'
+    '<a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/" aria-current="true">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a>',
+    'switcher links must match canonical 5-tab bar with Intake active'
   );
 
-  // Classic offline bundle: zero type="module", zero modulepreload, zero crossorigin, exact 9 SRI-pinned assets.
+  // Classic offline bundle: zero type="module", zero modulepreload, exact 12 SRI-pinned assets with crossorigin="anonymous".
   assert.doesNotMatch(html, /<script\b[^>]*type="module"/i, 'index.html must not use type="module"');
   assert.doesNotMatch(html, /<link\b[^>]*rel="modulepreload"/i, 'index.html must not use rel="modulepreload"');
-  assert.doesNotMatch(html, /\bcrossorigin\b/i, 'index.html must not set crossorigin (breaks file:// offline zip SRI in Chromium/Edge)');
 
-  // Every script and local stylesheet must carry an exact sha384 SRI integrity hash.
+  // Every script and local stylesheet must carry an exact sha384 SRI integrity hash and crossorigin="anonymous".
   const refs = [...html.matchAll(/<(?:script|link)\b[^>]+(?:src|href)="([^"]+)"[^>]*>/g)];
   let sriCount = 0;
   let deferScriptCount = 0;
   for (const m of refs) {
     const tag = m[0];
     const target = m[1];
-    if (!target.endsWith('.js') && !target.endsWith('.mjs') && !(target.endsWith('.css') && !target.startsWith('../assets/'))) continue;
+    if (!target.endsWith('.js') && !target.endsWith('.mjs') && !target.endsWith('.css')) continue;
     const integrity = (tag.match(/integrity="(sha384-[A-Za-z0-9+/=]+)"/) || [])[1];
     assert.ok(integrity, `Missing sha384 SRI on ${target}`);
-    assert.doesNotMatch(tag, /crossorigin/i, `Unexpected crossorigin attribute on ${target}`);
+    assert.match(tag, /crossorigin="anonymous"/, `Missing crossorigin="anonymous" on ${target}`);
     const resolved = join(root, 'site/interrogate', target);
     assert.ok(existsSync(resolved), `Missing asset ${resolved}`);
     const actual = 'sha384-' + createHash('sha384').update(readFileSync(resolved)).digest('base64');
@@ -906,7 +905,7 @@ test('Gate 13: browser CSP, _headers frame-ancestors, exact SRI sha384 hashes, b
       deferScriptCount += 1;
     }
   }
-  assert.equal(sriCount, 9, 'Expected 9 SRI-pinned assets (../assets/portal-theme.js, interrogate.css, and 7 defer .js scripts)');
+  assert.equal(sriCount, 12, 'Expected 12 SRI-pinned assets (3 vendored CSS, interrogate.css, ../assets/portal-theme.js, and 7 defer .js scripts)');
   assert.equal(deferScriptCount, 7, 'Expected 7 <script defer> local .js scripts');
 
   const definedTokens = new Set([...read('site/assets/avd-ops.css').matchAll(/(--[\w-]+):/g)].map((m) => m[1]));
@@ -935,6 +934,7 @@ test('Gate 13: browser CSP, _headers frame-ancestors, exact SRI sha384 hashes, b
     if (f.endsWith('.css')) {
       assert.equal(readBytes(f).includes(0x0d), false, `${f}: LF only (zero \\r bytes)`);
       assert.doesNotMatch(src, /#[0-9a-fA-F]{3,6}\b|:root|@font-face/, `${f}: use avd-ops tokens only`);
+      assert.match(src, /\.portal main\.ig-wrap\{[^}]*padding:var\(--space-5\)/, `${f}: .ig-wrap top padding must beat .portal main and .shell main`);
       for (const [, tok] of src.matchAll(/var\((--[\w-]+)/g)) {
         assert.ok(definedTokens.has(tok), `${f}: ${tok} is not an avd-ops token`);
       }

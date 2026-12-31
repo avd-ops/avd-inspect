@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    avd-ops-reader -- the optional read-only identity for unattended avd-current-state runs: set it up,
+    avd-ops-reader -- the optional read-only identity for unattended avd-inspect runs: set it up,
     check it, remove it (docs/reader-identity.md).
 
 .DESCRIPTION

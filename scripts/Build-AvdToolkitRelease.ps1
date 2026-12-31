@@ -5,7 +5,7 @@
     Stages and packages the full avd-inspect toolkit ZIP with post-stage SHA-256 checksums and embedded profiles.readonly notice.
 
 .DESCRIPTION
-    Supports two-phase signed release builds for Azure Artifact Signing:
+    Supports two-phase release builds (unsigned SLSA-attested by default, or optional post-stage signing):
     1. -StageOnly copies user-facing root PowerShell scripts, the optional standalone local collector,
        supporting directories (lib, assess, checks, contracts, drift, examples, local, rebuild,
        signatures, site/assets, site/interrogate, site/portal), and root docs/manifests into -StageDir.
@@ -21,7 +21,7 @@
     Target staging directory. Defaults to <Root>/dist/toolkit.
 
 .PARAMETER ZipPath
-    Output ZIP archive path. Defaults to <Root>/dist/avd-current-state-toolkit.zip.
+    Output ZIP archive path. Defaults to <Root>/dist/avd-inspect-toolkit.zip.
 
 .PARAMETER LocalScriptPath
     Optional assembled standalone local collector script path. Copied into the staging root when

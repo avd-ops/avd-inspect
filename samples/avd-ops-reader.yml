@@ -1,4 +1,4 @@
-# Sample workflow for YOUR PRIVATE repo, not this one: a weekly avd-current-state collection as the optional
+# Sample workflow for YOUR PRIVATE repo, not this one: a weekly avd-inspect collection as the optional
 # avd-ops-reader, with nobody signed in (docs/reader-identity.md). Copy it to .github/workflows/ there.
 #
 # Read-only community tool, provided as is without warranty (MIT License).
@@ -11,7 +11,7 @@
 #   - A ruleset protecting .github/workflows/**: whoever can change a workflow can get the reader's token.
 #   - Immutable OIDC subjects turned on, for a repo created before 2026-07-15.
 #   - The shortest log retention you can live with: the collector's log names your resources.
-name: avd-current-state collection
+name: avd-inspect collection
 
 on:
   schedule:
@@ -39,12 +39,12 @@ jobs:
           echo "::add-mask::${{ vars.AVD_READER_CLIENT_ID }}"
 
       # Third-party actions pinned by commit, not by tag.
-      - name: Check out avd-current-state
+      - name: Check out avd-inspect
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
         with:
-          repository: avd-ops/avd-current-state
+          repository: avd-ops/avd-inspect
           ref: main   # better: a commit you reviewed
-          path: avd-current-state
+          path: avd-inspect
           persist-credentials: false
 
       - name: Sign in as avd-ops-reader (federated, no secret)
@@ -66,14 +66,14 @@ jobs:
 
       - name: Check the reader holds nothing more than it should
         shell: pwsh
-        working-directory: avd-current-state
+        working-directory: avd-inspect
         env:
           AVD_READER_CLIENT_ID: ${{ vars.AVD_READER_CLIENT_ID }}
         run: ./avd_ops_reader.ps1 -Mode Test
 
       - name: Collect
         shell: pwsh
-        working-directory: avd-current-state
+        working-directory: avd-inspect
         run: |
           $out = Join-Path $env:RUNNER_TEMP 'avd-collect'
           New-Item -ItemType Directory -Force -Path $out | Out-Null

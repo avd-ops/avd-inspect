@@ -10,11 +10,11 @@ export const ALLOWED_ORIGIN = 'https://avd-ops.app';
 const LICENSE_URL = 'https://github.com/avd-ops/avd-inspect/blob/main/LICENSE';
 
 export const STUBS = [
-  { relPath: 'index.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/workbench/assess/' },
-  { relPath: 'portal/index.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/workbench/assess/' },
+  { relPath: 'index.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/assess/' },
+  { relPath: 'portal/index.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/assess/' },
   { relPath: 'interrogate/index.html', title: 'Design Intake', target: 'https://avd-ops.app/intake/' },
   { relPath: 'status/index.html', title: 'AVD Estate Status Dashboard', target: 'https://avd-ops.app/status/' },
-  { relPath: '404.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/workbench/assess/' }
+  { relPath: '404.html', title: 'AVD Assessment Portal', target: 'https://avd-ops.app/assess/' }
 ];
 
 function escapeHtml(text) {

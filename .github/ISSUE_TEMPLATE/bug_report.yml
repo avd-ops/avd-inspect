@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in avd-current-state does the wrong thing.
+description: Something in avd-inspect does the wrong thing.
 title: "Bug: "
 labels: [submission, needs-triage, "type:bug"]
 body:

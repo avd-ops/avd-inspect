@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    AVD Current State Drift -- compares a live landing zone with what avd-landing-zone last deployed,
+    AVD Inspect Drift -- compares a live landing zone with what avd-toolkit (deploy/) last deployed,
     attributes every change, and reports it. Read-only: it changes nothing.
 
 .DESCRIPTION

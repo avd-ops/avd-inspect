@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://avd-ops.dev/schemas/avd-status-bundle/v1.json",
   "title": "avd-status-bundle/v1: read-only status UI bundle wrapping C11, C21, and optional C25",
-  "description": "Owned by avd-current-state. Read-only UI bundle wrapping C11 (avd-current-state-facts/v1), C21 (avd-assessment/v1 or v2), and optional C25 (avd-benchmark-result/v2) for site/status/.",
+  "description": "Owned by avd-inspect (formerly avd-current-state). Read-only UI bundle wrapping C11 (avd-current-state-facts/v1), C21 (avd-assessment/v1 or v2), and optional C25 (avd-benchmark-result/v2) for site/status/.",
   "type": "object",
   "additionalProperties": false,
   "anyOf": [

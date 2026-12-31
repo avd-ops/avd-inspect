@@ -1,7 +1,7 @@
 # Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft.
 <#
 .SYNOPSIS
-    Assembles the standalone single-file local collector (avd_current_state_local.ps1) for signed releases.
+    Assembles the standalone single-file local collector (avd_current_state_local.ps1) for unsigned SLSA-attested releases.
 .DESCRIPTION
     Implements docs/local-collector-spec.md section 4a: combines lib/AvdLocal.psm1 with embedded
     local/sources.json and assess/endpoints.json into one CLM-safe PowerShell script with zero

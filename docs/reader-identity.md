@@ -2,14 +2,14 @@
 
 Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft.
 
-`avd-ops-reader` is an optional, read-only identity for running avd-current-state with nobody signed in: a weekly collection from GitHub Actions in your private repo, before and after a change, or drift between snapshots. Nothing needs it. Without it, the collector, validator and facts script work exactly as before, with your own sign-in.
+`avd-ops-reader` is an optional, read-only identity for running `avd-inspect` (formerly `avd-current-state`) with nobody signed in: a weekly collection from GitHub Actions in your private repo, before and after a change, or drift between snapshots. Nothing needs it. Without it, the collector, validator and facts script work exactly as before, with your own sign-in.
 
 ## Why an app only helps unattended runs
 
 - **Cloud Shell** is already signed in to Azure; the collector finds that sign-in and never asks.
 - **On your own computer**, Az saves your sign-in, so a second run doesn't ask either.
 - **A custom app can't take over a person's Az sign-in:** `Connect-AzAccount -ApplicationId` exists only for service principal sign-ins.
-- avd-current-state makes no Microsoft Graph call of its own, so the landing zone's one-device-code app (`avd-opsbot`, its decision 0016) has nothing to save here.
+- `avd-inspect` makes no Microsoft Graph call of its own, so the landing zone's one-device-code app (`avd-opsbot`, its decision 0016) has nothing to save here.
 
 So the reader buys two things: runs with nobody signed in, and least privilege, because the run reads as Reader instead of with your own rights.
 
@@ -20,10 +20,10 @@ Entra gives permissions to an app, not to whoever calls it. An app shared by sev
 | Identity | Kind | Can | Who uses it |
 |---|---|---|---|
 | `avd-ops-reader` (this page) | app-only, federated, single tenant | read only | any private repo of yours that runs reads, each with its own federated credential |
-| `avd-opsbot` (avd-landing-zone) | public client, delegated, a person signs in | the landing zone's Graph writes, capped by that person's own roles | the landing zone scripts |
-| avd-swarm's identities | managed identity (reads), federated write identity bound to its `approve` environment | its action catalog, behind its gate and kill switch | avd-swarm only |
+| `avd-opsbot` (`avd-toolkit` `deploy/`) | public client, delegated, a person signs in | the landing zone's Graph writes, capped by that person's own roles | the landing zone scripts |
+| `avd-toolkit` (`workbench/`) identities | managed identity (reads), federated write identity bound to its `approve` environment | its action catalog, behind its gate and kill switch | `avd-toolkit` (`workbench/`) only |
 
-The reader is shared across the family because a union of reads is still read-only. It never takes a write role, and the writers never borrow it. avd-swarm reads under its own managed identity, so its kill switch covers its reads too.
+The reader is shared across the family because a union of reads is still read-only. It never takes a write role, and the writers never borrow it. `avd-toolkit` (`workbench/`) reads under its own managed identity, so its kill switch covers its reads too.
 
 ## What the reader holds
 
@@ -57,8 +57,8 @@ From Azure Cloud Shell (PowerShell, or Bash through `pwsh`), signed in as a pers
 Never a Global Administrator.
 
 ```powershell
-$repo = Join-Path $HOME 'avd-current-state'
-if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only --quiet } else { git clone --quiet https://github.com/avd-ops/avd-current-state.git $repo }
+$repo = Join-Path $HOME 'avd-inspect'
+if (Test-Path (Join-Path $repo '.git')) { git -C $repo pull --ff-only --quiet } else { git clone --quiet https://github.com/avd-ops/avd-inspect.git $repo }
 Set-Location $repo
 ./avd_ops_reader.ps1 -Mode Initialize -Repo '<owner>/<private repo>' -Subscription '<subscription name>'
 ```
@@ -66,8 +66,8 @@ Set-Location $repo
 From a Bash prompt:
 
 ```bash
-repo="$HOME/avd-current-state"
-if [ -d "$repo/.git" ]; then git -C "$repo" pull --ff-only --quiet; else git clone --quiet https://github.com/avd-ops/avd-current-state.git "$repo"; fi
+repo="$HOME/avd-inspect"
+if [ -d "$repo/.git" ]; then git -C "$repo" pull --ff-only --quiet; else git clone --quiet https://github.com/avd-ops/avd-inspect.git "$repo"; fi
 cd "$repo"
 pwsh -NoLogo -File ./avd_ops_reader.ps1 -Mode Initialize -Repo '<owner>/<private repo>' -Subscription '<subscription name>'
 ```

@@ -52,7 +52,7 @@ bar for thorough, operator-ready documentation.
 | [`Export-AvdAsBuiltReport.ps1`](#as-built-documentation-report) | After a collector run | *How do we hand operators and stakeholders a full As-Built document?* Offline Markdown, strict zero-JS HTML, and pure-PowerShell Word (`.docx`) report generator with inline architecture diagrams. |
 | `Export-AvdDiagram.ps1` | After a collector run | *How do we draw shareable or editable AVD architecture diagrams offline?* Multi-view static SVG, editable `.drawio`, Mermaid `.mmd`, and 7-state coverage report (redacted by default via `lib/AvdPseudonym.psm1`). |
 | [`avd_deployment_validator.ps1`](#deployment-validator) | Before and after an AVD deployment | *Is this subscription ready to deploy, and did the deployment land correctly?* Produces a pass/fail report. |
-| [`avd_current_state_facts.ps1`](#facts-snapshot-for-the-brain-and-avd-swarm) | After a collector or validator run | *What can the brain's agents know about this estate?* Turns the packages into one redacted facts snapshot: counts, public values and pseudonyms, no names or IDs. |
+| [`avd_current_state_facts.ps1`](#facts-snapshot-for-assessment-and-downstream-triage) | After a collector or validator run | *What can automated triage and assessment read about this estate?* Turns the packages into one redacted facts snapshot: counts, public values and pseudonyms, no names or IDs. |
 | [`avd_current_state_drift.ps1`](#drift-check) | On a schedule, from a private repository | *Does the estate still match what the landing zone deployed, and who changed what?* Reports drift and unexplained changes; changes nothing. |
 
 ### Unified Front Door (`avd_current_state.ps1`)
@@ -205,7 +205,7 @@ Authenticates, discovers subscriptions, validates read access, and inventories A
 resources plus supporting platform infrastructure. It produces:
 
 - Per-subscription **CSV and JSON** evidence files for every collected dataset
-- Per-subscription **`rebuild/`** folder: the full Azure objects a landing zone rebuild needs, one JSON file per resource type (`rebuild/resources/`) and per REST read (`rebuild/rest/`), as listed in [`rebuild/scope.json`](rebuild/scope.json). The CSV and JSON datasets are built from the same rows. Secrets (registration tokens, keys, signed URLs, protected parameters) are never written; a rebuild recreates them, and a final scan refuses to write a file that still looks like one. `rebuild/rebuild-map.json` maps each host pool onto the avd-landing-zone parameters (pinned in [`rebuild/lz-parameters.json`](rebuild/lz-parameters.json)), each with a status (found, derived, secret, deployTime, ambiguous, unexpressible, unknown), its value and its evidence; it holds names and IDs, so it stays in the private package. See [docs/rebuild-fidelity-spec.md](docs/rebuild-fidelity-spec.md)
+- Per-subscription **`rebuild/`** folder: the full Azure objects a landing zone rebuild needs, one JSON file per resource type (`rebuild/resources/`) and per REST read (`rebuild/rest/`), as listed in [`rebuild/scope.json`](rebuild/scope.json). The CSV and JSON datasets are built from the same rows. Secrets (registration tokens, keys, signed URLs, protected parameters) are never written; a rebuild recreates them, and a final scan refuses to write a file that still looks like one. `rebuild/rebuild-map.json` maps each host pool onto the landing zone parameters from `avd-toolkit` (`deploy/`, pinned in [`rebuild/lz-parameters.json`](rebuild/lz-parameters.json)), each with a status (found, derived, secret, deployTime, ambiguous, unexpressible, unknown), its value and its evidence; it holds names and IDs, so it stays in the private package. See [docs/rebuild-fidelity-spec.md](docs/rebuild-fidelity-spec.md)
 - A **summary.md** with executive summary, AVD workload overview, architecture observations, and stakeholder takeaways, and **summary.html**, the same summary as one page in the avd-ops look (see [HTML reports](#html-reports))
 - A **manifest.json** documenting package contents, subscription outcomes, and collection metadata
 - Az module version records (**az-module-versions.csv** / **az-module-versions.json**)
@@ -353,8 +353,8 @@ avd-current-state-20260617T143022/
 Both modes live in one script so they share the same check framework, report format and
 evidence package. Use `-Mode Both` to run them back to back.
 
-The checks are becoming one definition that avd-landing-zone carries as a pinned copy and adds its
-fixes to, with the avd-assess method running through the same evaluator
+The checks share one definition that `avd-toolkit` (`deploy/`) carries as a pinned copy and adds its
+fixes to, with the `avd-toolkit` (`standards/`) assessment method running through the same evaluator
 ([spec](docs/checks-spec.md)).
 
 Every parameter except `-Mode` is optional. Checks whose inputs are missing report `SKIP`
@@ -565,7 +565,7 @@ subscription and mode, offline, and writes `avd-current-state-facts-<timestamp>.
   write the snapshot.
 - **One tenant per snapshot.** Packages from two tenants are refused.
 
-The brain checks the snapshot again and files it in the vault:
+The private vault checks the snapshot before filing:
 `scripts/Import-CurrentStateFacts.ps1 -FactsPath <snapshot> -VaultPath <vault> -Apply`.
 
 `contracts/current-state-facts.schema.json` is vendored and digest-pinned against [`standards/MANIFEST.json`](standards/MANIFEST.json) (`contracts/PINS.json`). The tests (`tests/Facts.Tests.ps1`, Pester, offline) build packages full of
@@ -587,11 +587,11 @@ host count), the profile share and the identity lane need measured demand, concu
 sizes and app dependencies. An assessment collects them with Liquidware
 Stratusphere UX over a 2 to 4 week window (appliances and a license for the window, so it is
 priced before it starts), and turns them, together with this snapshot and the collector
-package, into a manifest that [avd-landing-zone](https://github.com/avd-ops/avd-landing-zone) deploys. It uses the same estate
+package, into a manifest that [avd-toolkit (`deploy/`)](https://github.com/avd-ops/avd-toolkit/tree/main/deploy) deploys. It uses the same estate
 key, so its host pool pseudonyms match this snapshot's.
 
 The decisions and facts come from `contracts/fact-register.json`, a byte-identical copy of
-avd-assess's fact register (contract C15), pinned with the schema in `contracts/PINS.json`.
+`avd-toolkit` (`standards/`) fact register (contract C15), pinned with the schema in `contracts/PINS.json`.
 
 ### The assessment method
 
@@ -653,15 +653,15 @@ Preview the layouts offline with [`examples/sample-as-built.html`](examples/samp
 
 ## Assessment portal
 
-[`site/portal/`](site/portal/) is one static page that walks an assessment stage by stage, the way the landing zone's deployment portal walks a deployment ([spec](docs/assessment-portal-spec.md)). It gives a self-contained Cloud Shell block for each stage, reads the output you paste back, and keeps your progress in your browser. It makes no network request and every command only reads.
+[`site/portal/`](site/portal/) is one static page that walks an assessment stage by stage, the way [avd-toolkit (`deploy/`)](https://avd-ops.app/deploy/) walks a deployment ([spec](docs/assessment-portal-spec.md)). It gives a self-contained Cloud Shell block for each stage, reads the output you paste back, and keeps your progress in your browser. It makes no network request and every command only reads.
 
 | Stage | What you do | What it writes |
 |---|---|---|
 | 1. Collect | Run the collector and the facts script, paste the output | Nothing new; the estate gets its `est-` pseudonym, and its key stays beside the packages in Cloud Shell |
-| 2. Discover | Answer the discovery interview | `intake.json` (contract C19 in [avd-assess](https://github.com/avd-ops/avd-assess/tree/main/contracts)), written into Cloud Shell by a block that holds no names, and `discovery-notes.md`, your private narrative, downloaded to your device |
+| 2. Discover | Answer the discovery interview | `intake.json` (contract C19 in [avd-toolkit (`standards/`)](https://github.com/avd-ops/avd-toolkit/tree/main/standards)), written into Cloud Shell by a block that holds no names, and `discovery-notes.md`, your private narrative, downloaded to your device |
 | 3. Analyze | Run the validator, paste the output | Nothing new |
 | 4. Review | Load `assessment.json` (and an earlier `review.json` to carry decisions forward), decide each finding: fix, accept or defer, with a reason | `review.json` (contract C23), pinned to the report by its SHA-256 and holding only check IDs and reason codes; private notes per finding go into `discovery-notes.md` |
-| 5. Plan | Read the ordered plan: the Fix rows and every finding nobody reviewed, worst first, each with what good is (avd-assess citations) and the landing zone parameter or setting that changes it, or why it is manual | `plan.json` (contract C24), pinned to the report and the review by their SHA-256 and holding only check IDs, citations and public values, and `plan.md` for people. The method's titles and hints come from `site/portal/assess-catalog.js`, a copy of the pinned `assess/method.json` that a test keeps equal |
+| 5. Plan | Read the ordered plan: the Fix rows and every finding nobody reviewed, worst first, each with what good is (`standards/` citations) and the landing zone parameter or setting that changes it, or why it is manual | `plan.json` (contract C24), pinned to the report and the review by their SHA-256 and holding only check IDs, citations and public values, and `plan.md` for people. The method's titles and hints come from `site/portal/assess-catalog.js`, a copy of the pinned `assess/method.json` that a test keeps equal |
 
 Each script ends with one line the page reads, `<<<AVDCS-STATE {...} AVDCS-STATE>>>`, built by `lib/AvdPortalState.psm1`. It holds counts, the package folder's name and the estate pseudonym, never a name or an ID. The page uses the [avd-ops design system](https://github.com/avd-ops/avd-ops/blob/main/docs/design-system.md), vendored in `site/assets/`. Run it locally with `python3 -m http.server -d site` and open `http://localhost:8000/portal/`.
 
@@ -740,9 +740,9 @@ Each links its reference page under `docs/reference/`, generated from the script
 <!-- generated:entry-points begin -->
 | Script | What it does |
 |---|---|
-| [`avd_current_state.ps1`](docs/reference/avd_current_state.md) | Unified front door for avd-current-state (`collect`, `validate`, `facts`, `assess`, `asbuilt`, `local`). |
+| [`avd_current_state.ps1`](docs/reference/avd_current_state.md) | Unified front door for `avd-inspect` (`collect`, `validate`, `facts`, `assess`, `asbuilt`, `local`). |
 | [`avd_current_state_collector.ps1`](docs/reference/avd_current_state_collector.md) | Read-only collector across Azure Commercial (verified) and US Gov (Preview) with optional multi-plane discovery. |
-| [`avd_current_state_drift.ps1`](docs/reference/avd_current_state_drift.md) | Compares a live landing zone with what `avd-landing-zone` last deployed, attributes every change, and reports drift. |
+| [`avd_current_state_drift.ps1`](docs/reference/avd_current_state_drift.md) | Compares a live landing zone with what `avd-toolkit` (`deploy/`) last deployed, attributes every change, and reports drift. |
 | [`avd_current_state_facts.ps1`](docs/reference/avd_current_state_facts.md) | Turns collector and validator evidence packages into one redacted `C11` facts snapshot (plus optional `C21` assessment and status report). |
 | [`avd_deployment_validator.ps1`](docs/reference/avd_deployment_validator.md) | Read-only preflight and post-deployment validation for AVD estates. |
 | [`avd_ops_reader.ps1`](docs/reference/avd_ops_reader.md) | Sets up, checks, or removes the optional read-only federated identity for unattended runs. |

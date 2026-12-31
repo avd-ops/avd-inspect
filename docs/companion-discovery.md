@@ -2,13 +2,13 @@
 
 > Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft.
 
-`avd-current-state` collects Azure, Entra ID, Intune, Microsoft 365, and Power Platform posture strictly through read-only APIs (`Reader`-level Azure permissions and optional read-only Microsoft Graph scopes). Several parts of a brownfield virtual desktop estate sit outside those control-plane APIs — most commonly on-premises Active Directory Domain Services (AD DS), DNS zones, Group Policy Objects (GPOs), and the internal control planes of non-Azure VDI brokers.
+`avd-inspect` (formerly `avd-current-state`) collects Azure, Entra ID, Intune, Microsoft 365, and Power Platform posture strictly through read-only APIs (`Reader`-level Azure permissions and optional read-only Microsoft Graph scopes). Several parts of a brownfield virtual desktop estate sit outside those control-plane APIs — most commonly on-premises Active Directory Domain Services (AD DS), DNS zones, Group Policy Objects (GPOs), and the internal control planes of non-Azure VDI brokers.
 
 This page points operators to built-in platform tools and external references they can run **locally and independently** under each tool's own license.
 
 ## Scope Boundary
 
-| Layer | Collected by `avd-current-state`? | Notes |
+| Layer | Collected by `avd-inspect`? | Notes |
 |---|---|---|
 | Azure control plane (AVD, VMs, VNets, storage, Key Vault, Log Analytics, Advisor) | Yes (`Reader` + Resource Graph) | Read-only, MIT-licensed; see [`rebuild/scope.json`](../rebuild/scope.json) |
 | Entra ID, Intune, Microsoft 365, Power Platform | Optional (read-only Graph / APIs) | Degrades cleanly when unconsented |
@@ -26,14 +26,14 @@ For `adds` and `hybrid-entra` estates, collect directory and DNS evidence inside
 
 ## Community Documentation and Posture Scripts (License Boundary)
 
-External open-source and community documentation scripts can complement `avd-current-state` when you need deep on-premises AD, GPO, Citrix, or Omnissa documentation. Treat them strictly as **external operator-run references**:
+External open-source and community documentation scripts can complement `avd-inspect` when you need deep on-premises AD, GPO, Citrix, or Omnissa documentation. Treat them strictly as **external operator-run references**:
 
 - **Zero code reuse in MIT repositories:** Scripts licensed under copyleft terms (such as **GPL-2.0**, for example multi-cloud posture scanners like [ScoutSuite](https://github.com/nccgroup/ScoutSuite) noted in [`drift-spec.md`](drift-spec.md)) or repositories with **no explicit license** are reference-only. Never copy, paste, or adapt code from GPL-2.0 or unlicensed scripts into this MIT repository.
 - **Run separately on operator-owned hosts:** Review each external script's source, required permissions, and license before running it in your environment.
 
 ## Non-Azure and Overlay VDI Brokers
 
-`avd-current-state` treats third-party VDI and endpoint tools strictly as neutral interoperability targets. Observable Azure-side footprints are classified read-only by [`signatures/vendors.json`](../signatures/vendors.json) (Citrix DaaS, Nerdio Manager, Omnissa Horizon, Parallels RAS, Microsoft Linux Broker, Login Enterprise, and Liquidware ProfileUnity / Stratusphere / CommandCTRL) with zero vendor API calls and zero proprietary binaries bundled.
+`avd-inspect` treats third-party VDI and endpoint tools strictly as neutral interoperability targets. Observable Azure-side footprints are classified read-only by [`signatures/vendors.json`](../signatures/vendors.json) (Citrix DaaS, Nerdio Manager, Omnissa Horizon, Parallels RAS, Microsoft Linux Broker, Login Enterprise, and Liquidware ProfileUnity / Stratusphere / CommandCTRL) with zero vendor API calls and zero proprietary binaries bundled.
 
 When deeper broker-internal configuration is required (delivery groups, machine catalogs, image recipes, or policy assignments inside a vendor control plane), use that vendor's own documented, read-only export tooling under your vendor support agreement and keep the exported output outside this repository.
 

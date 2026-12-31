@@ -11,8 +11,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (f) => readFileSync(join(root, f), 'utf8');
-const pages = ['site/index.html', 'site/portal/index.html', 'site/status/index.html'];
-const scripts = ['site/assets/portal-theme.js', 'site/portal/portal-config.js', 'site/portal/assess-catalog.js', 'site/portal/assess-core.js', 'site/portal/portal.js', 'site/status/status.js'];
+const pages = ['site/index.html', 'site/portal/index.html', 'site/status/index.html', 'site/interrogate/index.html'];
+const ownScripts = ['site/portal/portal-config.js', 'site/portal/assess-catalog.js', 'site/portal/assess-core.js', 'site/portal/portal.js', 'site/status/status.js'];
+const scripts = ['site/assets/portal-theme.js', ...ownScripts];
 
 test('the notice comes before the step list, and each script carries it', () => {
   const html = read('site/portal/index.html');
@@ -23,7 +24,8 @@ test('the notice comes before the step list, and each script carries it', () => 
   assert.doesNotMatch(top, /Not for production/i);
   assert.match(read('site/index.html'), /Read-only community tool\. Use at your own risk\. No warranty\./);
   assert.doesNotMatch(read('site/index.html'), /Not for production/i);
-  for (const f of scripts) assert.match(read(f).split('\n')[0], /Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft\./, f);
+  for (const f of ownScripts) assert.match(read(f).split('\n')[0], /Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft\./, f);
+  assert.match(read('site/assets/portal-theme.js').split('\n')[0], /^\/\* avd-ops portal theme v\d+\.\d+\.\d+ \(https:\/\/avd-ops\.dev\/, avd-ops\/avd-ops site\/assets\/portal-theme\.js\)\. Provided "as is", without warranty of any kind; not affiliated with the author's employer or Microsoft\. MIT\. \*\/$/);
 });
 
 test('the avd-ops design system is vendored at one version and nothing else is loaded', () => {
@@ -52,23 +54,23 @@ test('no request to another site: every src and stylesheet is local, SRI pinned,
       assert.doesNotMatch(url, /^(https?:)?\/\//, `${f}: ${url}`);
       assert.ok(existsSync(join(root, dirname(f), url.split('#')[0])), `${f}: ${url} resolves`);
     }
-    if (f === 'site/portal/index.html' || f === 'site/status/index.html') {
+    if (f !== 'site/index.html') {
       assert.doesNotMatch(html, /\.\.\/assets\/theme\.js/, `${f}: must use portal-theme.js, not legacy theme.js`);
-      for (const m of html.matchAll(/<(?:script|link)\b([^>]+)>/g)) {
-        const attrs = m[1];
-        const refMatch = attrs.match(/(?:src|href)="([^"]+)"/);
-        if (!refMatch) continue;
-        const target = refMatch[1];
-        if (/rel="icon"/.test(attrs)) continue;
-        const sri = (attrs.match(/integrity="(sha384-[A-Za-z0-9+/=]+)"/) || [])[1];
-        assert.ok(sri, `${f}: missing sha384 integrity on ${target}`);
-        assert.match(attrs, /crossorigin="anonymous"/, `${f}: missing crossorigin="anonymous" on ${target}`);
-        const resolved = join(root, dirname(f), target.split('#')[0]);
-        const actual = 'sha384-' + createHash('sha384').update(readFileSync(resolved)).digest('base64');
-        assert.equal(sri, actual, `${f}: SRI mismatch for ${target}`);
-        if (/src=/.test(attrs) && target !== '../assets/portal-theme.js') {
-          assert.match(attrs, /\bdefer\b/, `${f}: body script ${target} must have defer`);
-        }
+    }
+    for (const m of html.matchAll(/<(?:script|link)\b([^>]+)>/g)) {
+      const attrs = m[1];
+      const refMatch = attrs.match(/(?:src|href)="([^"]+)"/);
+      if (!refMatch) continue;
+      const target = refMatch[1];
+      if (/rel="icon"|rel="canonical"/.test(attrs)) continue;
+      const sri = (attrs.match(/integrity="(sha384-[A-Za-z0-9+/=]+)"/) || [])[1];
+      assert.ok(sri, `${f}: missing sha384 integrity on ${target}`);
+      assert.match(attrs, /crossorigin="anonymous"/, `${f}: missing crossorigin="anonymous" on ${target}`);
+      const resolved = join(root, dirname(f), target.split('#')[0]);
+      const actual = 'sha384-' + createHash('sha384').update(readFileSync(resolved)).digest('base64');
+      assert.equal(sri, actual, `${f}: SRI mismatch for ${target}`);
+      if (/src=/.test(attrs) && target !== '../assets/portal-theme.js') {
+        assert.match(attrs, /\bdefer\b/, `${f}: body script ${target} must have defer`);
       }
     }
   }
@@ -111,16 +113,17 @@ test('the portal opens in the avd-ops shell bar, with the credit line', () => {
   assert.match(notice, /Not affiliated with, endorsed by or supported by my employer or Microsoft\./);
   assert.match(notice, /not a production-readiness certification, a compliance attestation or a security audit\./);
   assert.doesNotMatch(notice, /Not for production/i);
-  assert.match(bar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="\.\/" aria-current="page">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="https:\/\/avd-ops\.app\/status\/">Status<\/a>/);
+  const canonicalSwitcher = '<a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/intake/" aria-current="true">Intake</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a>';
+  assert.ok(bar.includes(canonicalSwitcher), 'portal switcher matches canonical 5-tab bar');
   assert.match(html, /https:\/\/avd-ops\.app\/intake\//);
   const statusHtml = read('site/status/index.html');
   const statusBar = (statusHtml.match(/<header class="bar">([\s\S]*?)<\/header>/) || [])[1] || '';
-  assert.match(statusBar, /<a href="https:\/\/avd-ops\.dev\/">Docs<\/a><a href="https:\/\/avd-ops\.app\/workbench\/">Workbench<\/a><a href="https:\/\/avd-ops\.app\/deploy\/">Deploy<\/a><a href="https:\/\/avd-ops\.app\/assess\/">Assess<\/a><a href="https:\/\/avd-ops\.app\/benchmark\/">Benchmark<\/a><a href="https:\/\/avd-ops\.dev\/blog\/index\.html">Blog<\/a><a href="\.\/" aria-current="page">Status<\/a>/);
-  assert.match(statusHtml, /href="\.\.\/portal\/"/);
-  assert.match(statusHtml, /href="https:\/\/avd-ops\.app\/workbench\/"/);
+  assert.ok(statusBar.includes(canonicalSwitcher), 'status switcher matches canonical 5-tab bar');
+  assert.match(statusHtml, /href="\.\.\/assess\/"/);
+  assert.match(statusHtml, /href="https:\/\/workbench\.avd-ops\.app\/"/);
   assert.doesNotMatch(statusHtml, /\/assistant\//);
   const rootHtml = read('site/index.html');
-  assert.match(rootHtml, /avd-ops\.app\/workbench\/assess\//);
+  assert.match(rootHtml, /avd-ops\.app\/assess\//);
   assert.match(rootHtml, /content="0; url=portal\/"/);
   assert.match(html, /Azure US Gov \/ GCC High \(Preview\)/);
   assert.match(bar, /class="iconbtn dev"/);
