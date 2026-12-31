@@ -2824,9 +2824,14 @@ function Test-ProfileStorage {
             -Detail "Found '$StorageAccountName' ($kind / $skuName) in $(Get-Prop $storageAccount 'Location' 'unknown')." `
             -Scope $StorageAccountName
 
-        # FSLogix profile containers are latency sensitive; premium file shares are the
+        # FSLogix profile containers are latency sensitive; premium SSD file shares are the
         # documented recommendation for anything beyond a small pilot.
-        if ($kind -eq 'FileStorage') {
+        if ($kind -eq 'FileStorage' -and "$skuName" -like 'StandardV2*') {
+            Add-Check -Category 'Storage' -Check "${labelPrefix}Storage tier" -Status 'WARN' `
+                -Detail "Standard HDD provisioned v2 file shares (FileStorage / $skuName), not Premium SSD." `
+                -Recommendation 'Standard provisioned v2 (HDD) file shares suit pilot or light workloads; Premium SSD FileStorage (Premium_LRS/ZRS or PremiumV2_LRS/ZRS) is recommended for latency-sensitive FSLogix login storms.' `
+                -Scope $StorageAccountName
+        } elseif ($kind -eq 'FileStorage') {
             Add-Check -Category 'Storage' -Check "${labelPrefix}Storage tier" -Status 'PASS' `
                 -Detail "Premium file shares (FileStorage / $skuName)." -Scope $StorageAccountName
         } else {
@@ -2878,6 +2883,41 @@ function Test-ProfileStorage {
         $defaultAction  = Get-Prop $networkRules 'DefaultAction' 'Allow'
         $vnetRules      = @(Get-Prop $networkRules 'VirtualNetworkRules' @())
         $privateLinks   = @(Get-Prop $storageAccount 'PrivateEndpointConnections' @())
+
+        # Get-AzStorageAccount can return an empty PrivateEndpointConnections array even when an
+        # approved private endpoint resides in another resource group. Fall back to ARM REST before
+        # concluding no private endpoint is attached.
+        if ("$defaultAction" -ne 'Allow' -and $privateLinks.Count -eq 0) {
+            $saId = "$(Get-Prop $storageAccount 'Id' (Get-Prop $storageAccount 'ResourceId' ''))"
+            if (-not $saId -and -not [string]::IsNullOrWhiteSpace($resolvedResourceGroup) -and $null -ne $targetSubscription) {
+                $subIdForPe = "$(Get-Prop $targetSubscription 'Id' '')"
+                if ($subIdForPe) {
+                    $saId = "/subscriptions/$subIdForPe/resourceGroups/$resolvedResourceGroup/providers/Microsoft.Storage/storageAccounts/$StorageAccountName"
+                }
+            }
+            if ($saId -and (Get-Command Invoke-AzRestMethod -ErrorAction SilentlyContinue)) {
+                $armGetPe = {
+                    param([string]$Path)
+                    $r = Invoke-AzRestMethod -Method GET -Path $Path -ErrorAction SilentlyContinue
+                    if ($null -eq $r) { return @{ StatusCode = 0; Content = ''; Headers = $null } }
+                    @{ StatusCode = [int]$r.StatusCode; Content = [string]$r.Content; Headers = if ($null -ne $r.PSObject.Properties['Headers']) { $r.Headers } else { $null } }
+                }
+                $peResp = Invoke-ValidatorRestWithRetry -Path "${saId}/privateEndpointConnections?api-version=2023-05-01" -Invoker $armGetPe
+                if ($null -ne $peResp -and [int]$peResp.StatusCode -eq 200 -and $peResp.Content) {
+                    $parsedPe = $peResp.Content | ConvertFrom-Json -ErrorAction SilentlyContinue
+                    $peProp = if ($null -ne $parsedPe) { $parsedPe.PSObject.Properties['value'] } else { $null }
+                    if ($null -ne $peProp) {
+                        $privateLinks = @($peProp.Value | Where-Object {
+                            if ($null -eq $_) { return $false }
+                            $peProps = Get-Prop $_ 'properties'
+                            $connState = Get-Prop $peProps 'privateLinkServiceConnectionState'
+                            $connStatus = "$(Get-Prop $connState 'status' '')"
+                            $connStatus -notin @('Rejected', 'Disconnected')
+                        })
+                    }
+                }
+            }
+        }
 
         if ("$defaultAction" -eq 'Allow') {
             Add-Check -Category 'Storage' -Check "${labelPrefix}Storage firewall" -Status 'WARN' `
@@ -3571,13 +3611,15 @@ function Get-AvdHybridPostDeploymentInventory {
             if (-not $bodyRaw) { return @{ Ok = $false; Items = @() } }
             $body = $null
             try { $body = $bodyRaw | ConvertFrom-Json -ErrorAction Stop } catch { return @{ Ok = $false; Items = @() } }
-            $vals = & $readProp $body 'value'
-            if ($null -ne $vals) {
-                foreach ($v in @($vals | Where-Object { $null -ne $_ })) { $items.Add($v) }
+            $hasValueProp = ($body -is [System.Collections.IDictionary] -and $body.Contains('value')) -or
+                ($null -ne $body -and $null -ne $body.PSObject.Properties['value'])
+            if ($hasValueProp) {
+                $vals = @(& $readProp $body 'value' | Where-Object { $null -ne $_ })
+                foreach ($v in $vals) { $items.Add($v) }
                 $nl = "$(& $readProp $body '@odata.nextLink')"
                 if (-not $nl) { $nl = "$(& $readProp $body 'nextLink')" }
                 if ($nl -match '^https?://[^/]+(/.*)$') { $nl = $Matches[1] }
-                $next = if ($nl -and @($vals).Count -gt 0) { $nl } else { $null }
+                $next = if ($nl -and $vals.Count -gt 0) { $nl } else { $null }
             } else {
                 $items.Add($body)
                 $next = $null
@@ -4353,7 +4395,11 @@ function Test-AvdHostPool {
         # Agent update state.
         $failedUpdates = @($sessionHosts | Where-Object {
             $state = "$(Get-Prop $_ 'UpdateState' '')"
-            $state -and $state -notin @('Succeeded', 'Initial')
+            $state -and $state -notin @('Succeeded', 'Initial', 'Pending', 'Started')
+        })
+        $pendingUpdates = @($sessionHosts | Where-Object {
+            $state = "$(Get-Prop $_ 'UpdateState' '')"
+            $state -in @('Pending', 'Started')
         })
         if ($failedUpdates.Count -gt 0) {
             $summary = @($failedUpdates | ForEach-Object {
@@ -4363,9 +4409,17 @@ function Test-AvdHostPool {
                 -Detail "$($failedUpdates.Count) session host(s) report a non-successful update state: $(($summary | Select-Object -First 15) -join ', ')." `
                 -Recommendation 'Check the AVD agent update logs on the affected hosts and confirm outbound access to the agent update storage endpoint.' `
                 -Scope $poolName
+        } elseif ($pendingUpdates.Count -gt 0) {
+            $summary = @($pendingUpdates | ForEach-Object {
+                "$(Get-ResourceNameFromId -ResourceId (Get-Prop $_ 'Name' '') -FromEnd 1)=$(Get-Prop $_ 'UpdateState' '')"
+            })
+            Add-Check -Category 'SessionHost' -Check 'Agent update state' -Status 'WARN' `
+                -Detail "$($pendingUpdates.Count) session host(s) have an agent update pending or in progress: $(($summary | Select-Object -First 15) -join ', ')." `
+                -Recommendation 'Wait for the scheduled AVD agent update to complete and re-run the check; inspect agent update logs if hosts remain Pending.' `
+                -Scope $poolName
         } else {
             Add-Check -Category 'SessionHost' -Check 'Agent update state' -Status 'PASS' `
-                -Detail 'No session hosts report a failed agent update.' -Scope $poolName
+                -Detail 'No session hosts report a failed or pending agent update.' -Scope $poolName
         }
 
         # Capacity utilisation against the configured session limit.

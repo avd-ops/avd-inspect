@@ -90,6 +90,12 @@ BeforeAll {
   if (-not (Get-Command Get-AzResourceLock -ErrorAction SilentlyContinue)) {
     function script:Get-AzResourceLock { param($Scope, $ErrorAction) }
   }
+  if (-not (Get-Command Get-AzStorageAccount -ErrorAction SilentlyContinue)) {
+    function script:Get-AzStorageAccount { param($ResourceGroupName, $Name, $ErrorAction) }
+  }
+  if (-not (Get-Command Get-AzRmStorageShare -ErrorAction SilentlyContinue)) {
+    function script:Get-AzRmStorageShare { param($ResourceGroupName, $StorageAccountName, $Name, $ErrorAction) }
+  }
 
   function script:Reset-ValidatorState {
     $script:CurrentPhase = 'Preflight'
@@ -594,5 +600,164 @@ Describe 'Synthetic 200-host / 20-pool + 429/503 Stress Suite (quantitative orac
     $script:policyCalls | Should -Be 1 -Because 'Get-AzPolicyDefinition must be cached by ID'
     # 20 app-group scopes + 1 subscription scope (reused across all 20 pools!) = 21 max
     $script:roleCalls | Should -BeLessOrEqual 21 -Because 'Get-AzRoleAssignment must be cached per scope'
+  }
+}
+
+Describe 'Regression fixes: empty ARM list, StandardV2 tier, PE REST fallback, and agent update state' {
+  BeforeEach { Reset-ValidatorState }
+
+  It 'treats ARM {"value":[]} responses as empty arrays in Get-AvdHybridPostDeploymentInventory and skips Azure Local check' {
+    $inv = {
+      param([string]$Path)
+      $null = $Path
+      @{ StatusCode = 200; Content = '{"value":[]}'; Headers = @{} }
+    }
+    $hybrid = Get-AvdHybridPostDeploymentInventory -SubscriptionId $script:targetSubscription.Id -RestInvoker $inv
+    $hybrid.Clusters | Should -Be 0
+    $hybrid.ClustersRegistered23h2Plus | Should -Be 0
+    $hybrid.CustomLocations | Should -Be 0
+
+    $check = Get-AvdAzureLocalClusterValidationCheck -Clusters $hybrid.Clusters `
+      -ClustersRegistered23h2Plus $hybrid.ClustersRegistered23h2Plus `
+      -CustomLocations $hybrid.CustomLocations -Cloud 'commercial' -Scope $script:targetSubscription.Name
+    $check.Status | Should -Be 'SKIP'
+  }
+
+  It 'labels FileStorage / StandardV2_LRS as Standard HDD provisioned v2 (WARN) and Premium_LRS as Premium (PASS)' {
+    Mock Get-AzStorageAccount {
+      [pscustomobject]@{
+        StorageAccountName          = 'stcontoso01'
+        ResourceGroupName           = 'rg-contoso-avd'
+        Location                    = 'centralus'
+        Kind                        = 'FileStorage'
+        Sku                         = [pscustomobject]@{ Name = 'StandardV2_LRS' }
+        AzureFilesIdentityBasedAuth = [pscustomobject]@{ DirectoryServiceOptions = 'AADKERB' }
+        MinimumTlsVersion           = 'TLS1_2'
+        NetworkRuleSet              = [pscustomobject]@{ DefaultAction = 'Allow'; VirtualNetworkRules = @() }
+        PrivateEndpointConnections  = @()
+      }
+    }
+
+    Test-ProfileStorage -StorageAccountName 'stcontoso01' -StorageResourceGroup 'rg-contoso-avd'
+    $tierStd = $script:Results | Where-Object { $_.Check -eq 'Storage tier' }
+    $tierStd.Status | Should -Be 'WARN'
+    $tierStd.Detail | Should -Match 'provisioned v2'
+    $tierStd.Detail | Should -Not -Match '^Premium file shares'
+
+    Reset-ValidatorState
+    Mock Get-AzStorageAccount {
+      [pscustomobject]@{
+        StorageAccountName          = 'stcontosoprem01'
+        ResourceGroupName           = 'rg-contoso-avd'
+        Location                    = 'centralus'
+        Kind                        = 'FileStorage'
+        Sku                         = [pscustomobject]@{ Name = 'Premium_LRS' }
+        AzureFilesIdentityBasedAuth = [pscustomobject]@{ DirectoryServiceOptions = 'AADKERB' }
+        MinimumTlsVersion           = 'TLS1_2'
+        NetworkRuleSet              = [pscustomobject]@{ DefaultAction = 'Allow'; VirtualNetworkRules = @() }
+        PrivateEndpointConnections  = @()
+      }
+    }
+
+    Test-ProfileStorage -StorageAccountName 'stcontosoprem01' -StorageResourceGroup 'rg-contoso-avd'
+    $tierPrem = $script:Results | Where-Object { $_.Check -eq 'Storage tier' }
+    $tierPrem.Status | Should -Be 'PASS'
+    $tierPrem.Detail | Should -Match '^Premium file shares'
+  }
+
+  It 'uses ARM REST privateEndpointConnections fallback when Get-AzStorageAccount returns empty PrivateEndpointConnections' {
+    $subId = $script:targetSubscription.Id
+    $saObj = [pscustomobject]@{
+      Id                          = "/subscriptions/$subId/resourceGroups/rg-contoso-avd/providers/Microsoft.Storage/storageAccounts/stcontosope01"
+      StorageAccountName          = 'stcontosope01'
+      ResourceGroupName           = 'rg-contoso-avd'
+      Location                    = 'centralus'
+      Kind                        = 'FileStorage'
+      Sku                         = [pscustomobject]@{ Name = 'Premium_LRS' }
+      AzureFilesIdentityBasedAuth = [pscustomobject]@{ DirectoryServiceOptions = 'AADKERB' }
+      MinimumTlsVersion           = 'TLS1_2'
+      NetworkRuleSet              = [pscustomobject]@{ DefaultAction = 'Deny'; VirtualNetworkRules = @() }
+      PrivateEndpointConnections  = @()
+    }
+    Mock Get-AzStorageAccount { $saObj }
+
+    # 1 approved PE via REST -> PASS
+    Mock Invoke-AzRestMethod {
+      [pscustomobject]@{
+        StatusCode = 200
+        Content    = '{"value":[{"name":"pe-1","properties":{"privateLinkServiceConnectionState":{"status":"Approved"}}}]}'
+      }
+    }
+    Test-ProfileStorage -StorageAccountName 'stcontosope01' -StorageResourceGroup 'rg-contoso-avd'
+    $fwPass = $script:Results | Where-Object { $_.Check -eq 'Storage firewall' }
+    $fwPass.Status | Should -Be 'PASS'
+    $fwPass.Detail | Should -Match '1 private endpoint connection'
+
+    # Empty PE list via REST -> FAIL
+    Reset-ValidatorState
+    Mock Invoke-AzRestMethod {
+      [pscustomobject]@{ StatusCode = 200; Content = '{"value":[]}' }
+    }
+    Test-ProfileStorage -StorageAccountName 'stcontosope01' -StorageResourceGroup 'rg-contoso-avd'
+    ($script:Results | Where-Object { $_.Check -eq 'Storage firewall' }).Status | Should -Be 'FAIL'
+
+    # Only Rejected/Disconnected PE via REST -> FAIL
+    Reset-ValidatorState
+    Mock Invoke-AzRestMethod {
+      [pscustomobject]@{
+        StatusCode = 200
+        Content    = '{"value":[{"name":"pe-rej","properties":{"privateLinkServiceConnectionState":{"status":"Rejected"}}},{"name":"pe-disc","properties":{"privateLinkServiceConnectionState":{"status":"Disconnected"}}}]}'
+      }
+    }
+    Test-ProfileStorage -StorageAccountName 'stcontosope01' -StorageResourceGroup 'rg-contoso-avd'
+    ($script:Results | Where-Object { $_.Check -eq 'Storage firewall' }).Status | Should -Be 'FAIL'
+  }
+
+  It 'classifies Pending/Started agent update states as WARN, Failed as FAIL, and Succeeded/Initial as PASS' {
+    $subId = $script:targetSubscription.Id
+    $hp = [pscustomobject]@{
+      Id                    = "/subscriptions/$subId/resourceGroups/rg-contoso-avd/providers/Microsoft.DesktopVirtualization/hostPools/hp-test"
+      Name                  = 'hp-test'
+      ResourceGroupName     = 'rg-contoso-avd'
+      HostPoolType          = 'Pooled'
+      LoadBalancerType      = 'DepthFirst'
+      MaxSessionLimit       = 4
+      PreferredAppGroupType = 'Desktop'
+      Location              = 'centralus'
+    }
+    $script:mockHosts = @()
+    Mock Get-AzWvdSessionHost { $script:mockHosts }
+    Mock Get-AzWvdUserSession { @() }
+    Mock Get-AzVM { @() }
+    Mock Get-AzResource { @() }
+    Mock Get-AzRoleAssignment { @() }
+    Mock Get-AzNetworkInterface { @() }
+    Mock Get-AzWvdScalingPlan { @() }
+    Mock Get-AzDiagnosticSetting { @() }
+
+    foreach ($case in @(
+      @{ States = @('Pending', 'Started'); Expected = 'WARN' },
+      @{ States = @('Pending', 'Failed'); Expected = 'FAIL' },
+      @{ States = @('Succeeded', 'Initial'); Expected = 'PASS' }
+    )) {
+      Reset-ValidatorState
+      $idx = 0
+      $script:mockHosts = @($case.States | ForEach-Object {
+        $idx++
+        [pscustomobject]@{
+          Name            = "hp-test/sh-$idx.contoso.com"
+          ResourceId      = "/subscriptions/$subId/resourceGroups/rg-contoso-avd/providers/Microsoft.Compute/virtualMachines/sh-$idx"
+          Status          = 'Available'
+          AllowNewSession = $true
+          Session         = 0
+          AgentVersion    = '1.0.1000.0'
+          UpdateState     = $_
+          LastHeartBeat   = (Get-Date).ToUniversalTime().AddMinutes(-1)
+        }
+      })
+      Test-AvdHostPool -HostPool $hp
+      $chk = $script:Results | Where-Object { $_.Check -eq 'Agent update state' }
+      $chk.Status | Should -Be $case.Expected -Because "states [$($case.States -join ', ')] should yield $($case.Expected)"
+    }
   }
 }
