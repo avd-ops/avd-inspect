@@ -36,7 +36,7 @@ Pure, offline-testable exporter for Tier 2 observational benchmarks (avd-ops doc
 | `-FilterWorkingHours` | bool | no | `$true` | Boolean flag controlling working-hours filtering (default: $true). |
 | `-ReferenceTime` | nullable[datetime] | no | `$null` | Optional anchor timestamp for deterministic lookback evaluation. |
 | `-Date` | string | no | `''` | Optional report date string (yyyy-MM-dd). |
-| `-AssessCommit` | string | no | `''` | Optional avd-assess commit SHA recorded in provenance metadata. |
+| `-AssessCommit` | string | no | `''` | Optional avd-toolkit (standards/) commit SHA recorded in provenance metadata. |
 | `-PredicatesSha256` | string | no | `''` | Optional SHA-256 digest of benchmark predicates recorded in provenance metadata. |
 | `-BatchId` | string | no | `''` | Optional sandbox or benchmark batch identifier. |
 | `-RunRecordRef` | string | no | `''` | Optional reference to the benchmark run record. |

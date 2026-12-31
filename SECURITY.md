@@ -1,6 +1,6 @@
 # Security policy
 
-avd-current-state is a read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft. There is no support agreement and no response time, but reports are welcome and read.
+`avd-inspect` (formerly `avd-current-state`) is a read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft. There is no support agreement and no response time, but reports are welcome and read.
 
 ## Reporting a vulnerability
 

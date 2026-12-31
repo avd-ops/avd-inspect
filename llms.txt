@@ -26,7 +26,7 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 ## Specifications
 
 - [Local collector spec](docs/local-collector-spec.md): Optional on-host/on-device read-only collector design
-- [Checks spec](docs/checks-spec.md): Shared preflight and postflight check framework across `avd-current-state` and `avd-assess`
+- [Checks spec](docs/checks-spec.md): Shared preflight and postflight check framework across `avd-inspect` and `avd-toolkit` (`standards/` and `deploy/`)
 - [Drift spec](docs/drift-spec.md): Report-first drift and conformance architecture with digest-approved suppression rules
 - [Assessment portal spec](docs/assessment-portal-spec.md): 5-stage static browser portal (`Collect -> Discover -> Analyze -> Review -> Plan`)
 - [Reader identity guide](docs/reader-identity.md): Unattended read-only federated credential design and red-team notes
@@ -57,7 +57,7 @@ Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desk
 ## Portals and sample reports
 
 - [Assessment portal](site/portal/index.html): 5-stage client-side assessment portal (`avd-ops.app/assess/`)
-- [Interrogation portal](site/interrogate/index.html): Deterministic `T6` interrogation UI
+- [Interrogation portal](site/interrogate/index.html): Deterministic design interrogation UI (`avd-ops.app/interrogate/`)
 - [Status portal](site/status/index.html): Static estate status dashboard (`avd-ops.app/status/`)
 - [Sample summary report](examples/sample-summary.html): Synthetic offline collector HTML report preview
 - [Sample status report](examples/sample-status-report.html): Synthetic offline redacted `-StatusReport` preview

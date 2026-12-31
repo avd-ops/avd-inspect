@@ -3,7 +3,7 @@
 <#
 .SYNOPSIS
     Generates offline AVD architecture diagrams (static SVG, editable Draw.io XML, Mermaid, and
-    JSON report) from an existing avd-current-state collector package.
+    JSON report) from an existing avd-inspect collector package.
 
 .DESCRIPTION
     Reads a local collector output directory or .zip archive (zero live Azure or Microsoft Graph
@@ -19,7 +19,7 @@
     LICENSE). Not affiliated with the author's employer or with Microsoft.
 
 .PARAMETER PackagePath
-    Path to an existing avd-current-state collector output directory or .zip archive.
+    Path to an existing avd-inspect collector output directory or .zip archive.
 
 .PARAMETER OutputPath
     Destination directory for generated diagram artifacts (and optional diagram.log).

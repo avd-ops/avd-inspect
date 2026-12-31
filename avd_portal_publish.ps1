@@ -74,7 +74,7 @@
     ./avd_portal_publish.ps1 -Location northcentralus -Hosting Storage
 
 .EXAMPLE
-    ./avd_portal_publish.ps1 -Location eastus2 -RequireSignIn -RepoUrl https://github.com/contoso/avd-current-state -Ref v1.2.0
+    ./avd_portal_publish.ps1 -Location eastus2 -RequireSignIn -RepoUrl https://github.com/contoso/avd-inspect -Ref v2.0.0
 
 .EXAMPLE
     ./avd_portal_publish.ps1 -Remove

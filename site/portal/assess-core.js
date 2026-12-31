@@ -1,7 +1,7 @@
 /* Read-only community tool, provided as is without warranty; not affiliated with the author's employer or Microsoft. MIT.
    assess-core.js: the assessment portal's engine (docs/assessment-portal-spec.md). Pure functions, no DOM and no
    network: it reads the AVDCS-STATE lines the scripts print, builds the self-contained Cloud Shell blocks, and
-   turns the discovery answers into intake.json (contract C19, avd-intake/v1, in avd-assess contracts/) and the
+   turns the discovery answers into intake.json (contract C19, avd-intake/v1, in avd-toolkit standards/) and the
    private discovery notes, the decisions into review.json (C23), and the review into plan.json (C24) and plan.md. Runs in the browser (window.AssessCore) and in Node (tests/portal/).
    Quoting, Run in and finding state lines come from the avd-ops portal engine copy in site/assets/engine/
    (engine.lock.json); the page loads those files first. */
@@ -1339,7 +1339,7 @@
       'Order is priority, not schedule: gap, then warn, then unknown; then severity. Every landing zone item lands in the same redeploy. A landing zone change fixes only what the landing zone deployed; a finding on a resource it doesn\'t own is changed where that resource is managed.',
       ''
     ];
-    if (plan.basis.landingZoneCommit) out.push(`Landing zone names come from avd-landing-zone at ${plan.basis.landingZoneCommit.slice(0, 7)} (bicep/main.bicep).`, '');
+    if (plan.basis.landingZoneCommit) out.push(`Landing zone names come from avd-toolkit (deploy/) at ${plan.basis.landingZoneCommit.slice(0, 7)} (deploy/bicep/main.bicep).`, '');
     if (!plan.items.length) out.push('_Nothing to change: every finding passed, or was accepted or deferred in the review._', '');
     if (plan.items.length) {
       out.push('## Remediation architecture diagram', '', '```mermaid', 'flowchart LR', `  EST["Estate ${mermaidEsc(plan.estate)} (${plan.items.length} planned)"]`);
@@ -1366,7 +1366,7 @@
         `- Check: \`${it.check}\` (${it.outcome}, ${it.plane || 'azure'}, ${it.pillar}, ${it.severity})${it.source === 'unreviewed' ? ', not reviewed' : ''}`,
         `- Plane: ${PLANE_LABELS[it.plane] || it.plane || 'Azure'}`,
         `- Change: ${changeText(it.change)}`,
-        `- Why: ${it.claims.map((c) => `\`${c}\``).join(', ')} (avd-assess)`, '');
+        `- Why: ${it.claims.map((c) => `\`${c}\``).join(', ')} (avd-toolkit standards/)`, '');
     }
     if (skipped.length) {
       out.push('## Not in the plan', '');

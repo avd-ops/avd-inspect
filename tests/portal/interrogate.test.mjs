@@ -876,8 +876,8 @@ test('Gate 13: browser CSP, _headers frame-ancestors, exact SRI sha384 hashes, b
   const switcher = (html.match(/<nav class="switcher"[^>]*>([\s\S]*?)<\/nav>/) || [])[1] || '';
   assert.equal(
     switcher,
-    '<a href="https://avd-ops.dev/">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="https://avd-ops.app/status/">Status</a>',
-    'switcher links must include Workbench after Docs and canonical Assess/Status URLs'
+    '<a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/" aria-current="true">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a>',
+    'switcher links must match canonical 5-tab bar with Interrogate active'
   );
 
   // Classic offline bundle: zero type="module", zero modulepreload, zero crossorigin, exact 9 SRI-pinned assets.
@@ -935,6 +935,7 @@ test('Gate 13: browser CSP, _headers frame-ancestors, exact SRI sha384 hashes, b
     if (f.endsWith('.css')) {
       assert.equal(readBytes(f).includes(0x0d), false, `${f}: LF only (zero \\r bytes)`);
       assert.doesNotMatch(src, /#[0-9a-fA-F]{3,6}\b|:root|@font-face/, `${f}: use avd-ops tokens only`);
+      assert.match(src, /\.portal main\.ig-wrap\{[^}]*padding:var\(--space-5\)/, `${f}: .ig-wrap top padding must beat .portal main and .shell main`);
       for (const [, tok] of src.matchAll(/var\((--[\w-]+)/g)) {
         assert.ok(definedTokens.has(tok), `${f}: ${tok} is not an avd-ops token`);
       }

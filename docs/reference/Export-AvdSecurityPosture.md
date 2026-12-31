@@ -2,9 +2,9 @@
 
 <!-- Generated from script comment-based help. Edit the source script help and regenerate. -->
 
-Exports C34 (avd-security-posture/v1) from an avd-current-state C11 facts bundle.
+Exports C34 (avd-security-posture/v1) from an avd-inspect C11 facts bundle.
 
-Reads an avd-current-state-facts/v1 JSON file (-FactsPath) or hashtable/object (-Facts) and emits a redacted C34 avd-security-posture/v1 report mapped to avd-assess claims. Compatible with Windows PowerShell 5.1 and PowerShell 7+.
+Reads an avd-current-state-facts/v1 JSON file (-FactsPath) or hashtable/object (-Facts) and emits a redacted C34 avd-security-posture/v1 report mapped to avd-toolkit (standards/) claims. Compatible with Windows PowerShell 5.1 and PowerShell 7+.
 
 ## Parameters
 

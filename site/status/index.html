@@ -6,15 +6,15 @@
 <title>AVD Estate Status Dashboard &mdash; avd-ops</title>
 <meta name="description" content="Five-plane Azure Virtual Desktop estate status dashboard over C11 facts, C21 assessment bundles, and C25 synthetic benchmarks, plus the avd-buddy PWA status preview.">
 <link rel="icon" href="../assets/brand/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-+UAdvbRtvst91Drml0O5DZw9T+/Qo6U/iZlrZKG0qUucYcdwhPDB0cyR/EwF/WAK" crossorigin="anonymous">
-<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-g1YppSrdNzVSceJUwRMhW4oZB85hzNV/vYhXptwkedIsF+tYbTUJbuLnUYYmQ/NU" crossorigin="anonymous">
-<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-Jhqk+2MNcvN1FkOCjmYnBw3AYYkAOc6mbwrzifnsEz8l3VW+NILdw4Dyalc11o/4" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops.css" integrity="sha384-DwlezaiVzvVjios6nJ0bsU4bF4zX9axldOP0mTPWtY9vEmHvTyKz8Tt6XsA5oCmC" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-portal.css" integrity="sha384-Atn1I5IUJ03jdf0iIE5mdmLhmAIM6DM9fw+sTHV838SDvj9NVm4qV2YlbiBfeF0E" crossorigin="anonymous">
+<link rel="stylesheet" href="../assets/avd-ops-shell.css" integrity="sha384-HdCEdvg8XfhCxJw2uCqGS1py0sfYK1aIgOwl/krNppM0RMfvI1mgVblY4f/xVOpV" crossorigin="anonymous">
 <link rel="stylesheet" href="status.css" integrity="sha384-PN/k/EhU5Vb/YqyZwLaZgNkHboj8cWvy4gGCpmr+QKYGMDBH+1KemPwZZUslNmop" crossorigin="anonymous">
-<script src="../assets/portal-theme.js" integrity="sha384-2WUrs/h30FBEaFVE650WRQbTFZ3Oy/fcsJMZCaa/nHt4VgvrvMLQ7WM2r+s5ilnb" crossorigin="anonymous"></script>
+<script src="../assets/portal-theme.js" integrity="sha384-k4EAmVkKmi9NuLTfvKFH3noMF7Qd/DK9irVfHjq6Rd7oyDfrY2xB3BdOkz20GkIR" crossorigin="anonymous"></script>
 </head>
 <body class="portal shell">
 <header class="bar"><div class="bar-in"><a class="brand" href="https://avd-ops.dev/"><img class="mark" src="../assets/brand/mark.svg" alt="" width="44" height="44"><span class="name"><span class="word">avd-ops</span><span class="tag">See, then act</span></span></a>
-<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://avd-ops.app/workbench/">Workbench</a><a href="https://avd-ops.app/deploy/">Deploy</a><a href="https://avd-ops.app/assess/">Assess</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a><a href="./" aria-current="page">Status</a></nav>
+<nav class="switcher" aria-label="avd-ops tools"><a href="https://avd-ops.dev/">Docs</a><a href="https://workbench.avd-ops.app/">Workbench</a><a href="https://avd-ops.app/interrogate/" aria-current="true">Interrogate</a><a href="https://avd-ops.app/benchmark/">Benchmark</a><a href="https://avd-ops.dev/blog/index.html">Blog</a></nav>
 <!-- shell:notice --><details class="notice" id="disclaimer"><summary><strong class="long">Read-only community tool. Use at your own risk. No warranty.</strong><strong class="short">Use at your own risk</strong></summary>
 <div class="full"><ul><li>Built on my own time as an open-source community tool. Not affiliated with, endorsed by or supported by my employer or Microsoft.</li>
 <li>Designed for read-only inspection of live or lab AVD estates. This output is read-only evidence, not a production-readiness certification, a compliance attestation or a security audit.</li>
@@ -48,7 +48,7 @@
       </li>
     </ol>
     <div class="toplinks wz-tools">
-      <a class="wz-tool" href="../portal/" title="Open 5-stage Assessment Portal">
+      <a class="wz-tool" href="../assess/" title="Open 5-stage Assessment Portal">
         <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h11M9.5 4l4 4-4 4"/></svg>
         <span class="t">Assessment portal</span>
       </a>
@@ -234,9 +234,9 @@
         <div class="card">
           <div class="sec-head">
             <h3>avd-buddy Installable Web App Status Roadmap</h3>
-            <span>avd-swarm docs/buddy-app.md</span>
+            <span>avd-toolkit workbench/</span>
           </div>
-          <p>Toggle between the <strong>v1 Status screen (Phases A&ndash;B)</strong> and the <strong>Post-v1 Phase D Five-Plane Estate Status</strong> extension in <code>avd-ops/avd-swarm</code> (<a href="https://avd-ops.app/workbench/">avd-ops.app/workbench/</a>).</p>
+          <p>Toggle between the <strong>v1 Status screen (Phases A&ndash;B)</strong> and the <strong>Post-v1 Phase D Five-Plane Estate Status</strong> extension in <code>avd-ops/avd-toolkit</code> (<a href="https://workbench.avd-ops.app/">workbench.avd-ops.app/</a>).</p>
           <div class="segmented" role="radiogroup" aria-label="Buddy version toggle">
             <label><input type="radio" name="buddy-ver" value="v1" checked><span>v1 Status (Kill Switch + Token Cap + Runbooks)</span></label>
             <label><input type="radio" name="buddy-ver" value="v2"><span>Post-v1 / Phase D (+5-Plane Estate Status<span class="dev-id"> C11/C21</span>)</span></label>
@@ -279,7 +279,7 @@
 Set-Location ~/avd-inspect; git checkout -q main; git pull -q --ff-only
 $out = Join-Path $HOME "clouddrive/avd-status-run"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-./avd_current_state_collector.ps1 -OutputDirectory (Join-Path $out "pkg")
+./avd_current_state_collector.ps1 -OutputPath (Join-Path $out "pkg")
 $pkg = Get-ChildItem (Join-Path $out "pkg") -Directory | Sort-Object LastWriteTime -Descending | Select-Object -First 1
 ./avd_current_state_facts.ps1 -PackagePath $pkg.FullName -KeyPath (Join-Path $out "estate.key") -NewKey -OutputPath $out -Assess -StatusReport</code></pre>
           </div>
@@ -303,6 +303,6 @@ $pkg = Get-ChildItem (Join-Path $out "pkg") -Directory | Sort-Object LastWriteTi
   </footer><!-- /shell:disclaimer-footer -->
   <p class="credit">A <a href="https://prignano.ai/">prignano.ai</a> production</p>
 </div>
-<script defer src="status.js" integrity="sha384-JnP95+GpDjfJuGMrN3OxzRlQ5/4Jfm9NlUZidoLjSa0O88YdGcodE1JYgvCwrE2l" crossorigin="anonymous"></script>
+<script defer src="status.js" integrity="sha384-aS+9FnaIQfP6KOqHibCRTAoAIQmDqD7DLj5D+FxxKv44TR/1Y6DIZTxA9eRRnp8/" crossorigin="anonymous"></script>
 </body>
 </html>

@@ -93,12 +93,12 @@ test('status.js fails closed on unknown schema, > 2 MB files, depth > 32, and pr
   assert.throws(() => status.ingestJsonText('{"schema":"avd-status-bundle/v1","__proto__":{"x":1}}', 'proto.json', { c11: null, c21: null, c25: null }), /prototype/i);
 });
 
-test('H11: status/index.html #tab-buddy links directly to https://avd-ops.app/workbench/ and keeps ../portal/', () => {
+test('H11: status/index.html #tab-buddy links directly to https://workbench.avd-ops.app/ and uses ../assess/', () => {
   const html = read('site/status/index.html');
   const buddySec = (html.match(/<section[^>]*id="tab-buddy"[\s\S]*?<\/section>/) || [])[0] || '';
-  assert.match(buddySec, /https:\/\/avd-ops\.app\/workbench\//);
+  assert.match(buddySec, /https:\/\/workbench\.avd-ops\.app\//);
   assert.doesNotMatch(buddySec, /\/assistant\//);
-  assert.match(html, /href="\.\.\/portal\/"/);
+  assert.match(html, /href="\.\.\/assess\/"/);
 });
 
 test('Wave 2: buildDashboardFromContracts surfaces hostPlacement badges and c11.azureLocal estate counts cleanly', () => {

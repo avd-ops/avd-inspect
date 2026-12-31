@@ -672,7 +672,7 @@
           badge: gapCount === 0 ? 'CLEAN' : 'DRIFT',
           badgeClass: gapCount === 0 ? 'pass' : 'warn',
           val: gapCount + ' gaps',
-          sub: 'Evaluated against avd-assess ' + methodVer + (naCount ? (' (' + naCount + ' N/A)') : '')
+          sub: 'Evaluated against avd-toolkit standards ' + methodVer + (naCount ? (' (' + naCount + ' N/A)') : '')
         };
 
     var meterKpi = deriveMeterAudit(hasC11 ? c11 : null, pools, availHosts, totalHosts, activeSessions);

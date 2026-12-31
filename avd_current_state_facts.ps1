@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-    AVD Current State Facts -- turns collector and validator evidence packages into one
-    redacted facts snapshot (avd-current-state-facts/v1) for avd-second-brain and avd-swarm.
+    AVD Inspect Facts -- turns collector and validator evidence packages into one
+    redacted facts snapshot (avd-current-state-facts/v1) for avd-toolkit (workbench/) and assessment pipelines.
 
 .DESCRIPTION
     The collector and validator packages hold tenant data: subscription and object IDs,
-    resource names, user principal names, IP addresses, tags. They feed the customer's
-    private estate vault (avd-second-brain contract C1). This script makes the form of the
-    same evidence that the brain's agents read, that a model prompt may hold, and that a
-    playbook proposal to avd-swarm may cite (contract C11):
+    resource names, user principal names, IP addresses, tags. They belong in the customer's
+    private estate vault. This script makes the redacted form of the same evidence that
+    assessment workflows read, that a model prompt may hold, and that a playbook proposal to
+    avd-toolkit (workbench/) may cite (contract C11):
 
       - Allowlisted fields only. Every value is a count, a boolean, a public Azure value
         (region, VM size, marketplace image, built-in role name, check name) or a keyed
@@ -48,7 +48,7 @@
     Folder for avd-current-state-facts-<timestamp>.json. Defaults to the current folder.
 
 .PARAMETER Assess
-    Also run the avd-assess method pinned in assess/ over the snapshot and write
+    Also run the avd-toolkit (standards/) method pinned in assess/ over the snapshot and write
     avd-assessment-<timestamp>.json (contract C21) beside it: one outcome per check (pass, warn,
     gap, unknown), the pillar scores with their coverage, and each design decision's readiness.
     It holds only pseudonyms, fact IDs and outcomes. Nothing is fetched; the method's copy must

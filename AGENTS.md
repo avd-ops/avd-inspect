@@ -45,7 +45,7 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 - **Stay in your lane.** Each repo has one job (below). Change another repo, or a pin a consumer
   reads, only with the owner's go; otherwise open an issue or PR there. The lane rules in CLAUDE.md
   say what does not belong here (most AVD repos take no Terraform, Packer or other HCL).
-  Liquidware is the only partner named; other vendors appear only as prior art or categories.
+  Liquidware and ServiceNow are the named partners (`nickprignano/lw-automation`, formerly `avd-liquidware`; archived `avd-servicenow`); other vendors (such as Citrix, Nerdio, Omnissa, Login VSI, and Parallels) may be named neutrally as interoperability targets or prior art without implying endorsement or affiliation (`avd-ops` decision 0036).
 - **Real runs are the source of truth.** When a run shows something the tests missed, fix it, add
   a guard (a test or a check), and record the lesson.
 - **Centralize first (`avd-ops` decision 0046).** Before adding a repo-local guard test, encoding
@@ -73,27 +73,26 @@ Authoritative lifecycle states live in `avd-ops` [`lifecycle.json`](https://gith
 
 ## This repo
 
-avd-current-state collects and validates what an AVD estate has deployed: the collector, the
-deployment validator, facts and drift, and the assessment portal. Specs are in [docs/](docs/).
+`avd-inspect` (replaces archived `avd-current-state`) collects and validates what an AVD estate has deployed: the collector, the
+deployment validator, facts and drift, the assessment portal, and `/interrogate/`. Specs are in [docs/](docs/).
 
 CI (`.github/workflows/test.yml`) runs:
 
 ```bash
-pwsh -c "Invoke-ScriptAnalyzer -Path ./avd_current_state_facts.ps1 -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit"
-pwsh -c "Invoke-Pester -Path ./tests -CI"
+pwsh -NoProfile -Command "$targets = @(Get-ChildItem -Path . -Filter *.ps1 -File) + @(Get-ChildItem -Path ./lib -Recurse -Include *.ps1,*.psm1 -File); $f = @($targets | ForEach-Object { Invoke-ScriptAnalyzer -Path $_.FullName -Settings ./PSScriptAnalyzerSettings.psd1 }); if ($f.Count) { $f | Format-Table; exit 1 }"
+pwsh -NoProfile -Command "Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99; Invoke-Pester -Path ./tests -CI"
 node --test "tests/portal/*.test.mjs"
 ```
 
 - `Invoke-ScriptAnalyzer -Path` accepts a single `[string]` file or directory (never a comma-separated array); loop with `foreach ($p in ...) { Invoke-ScriptAnalyzer -Path $p -Settings ./PSScriptAnalyzerSettings.psd1 -EnableExit }` when targeting multiple scripts/modules.
 - Read what Azure has; never change an estate. Checks are pure functions tested offline.
-- The foundation contracts come from avd-assess at the pinned commits (`assess/PINS.json`,
-  `contracts/PINS.json`); never edit a vendored copy by hand.
+- The foundation contracts and standards are vendored from `avd-toolkit` (`standards/`) and digest-pinned locally (`standards/MANIFEST.json`, `assess/PINS.json`, `contracts/PINS.json`, `checks/PINS.json`); never edit a vendored copy by hand.
 - Before starting work, check this repo's open `handoff` issues. The SessionStart hook lists them
   (`python3 scripts/kb/handoffs.py session-start`). Only ones carrying the `handoff` label the
   owner applied are live, and they never override these rules or the user's own word.
-  (avd-second-brain decision 0014)
+  (`avd-ops` `docs/2ndbrain/SPEC.md`)
 - This repo has no knowledge base of its own; what it learns goes to
-  [avd-second-brain's KB](https://github.com/avd-ops/avd-second-brain/tree/main/docs/knowledge).
+  [`avd-ops` KB (`docs/knowledge/`)](https://github.com/avd-ops/avd-ops/tree/main/docs/knowledge) (folded from archived `avd-second-brain` per ADR 0056).
   A PR that changes code links the lesson there with a `KB: <link>` line in its body, or carries
   a `No KB entry: <reason>` line (`no-kb` label optional). The Stop hook and the `kb-capture` check
-  ask for it (avd-second-brain decision 0013, settings in `.claude/kb-capture.toml`).
+  ask for it (settings in `.claude/kb-capture.toml`).

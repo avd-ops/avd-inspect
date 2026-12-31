@@ -67,7 +67,7 @@
 .PARAMETER Date
     Optional report date string (yyyy-MM-dd).
 .PARAMETER AssessCommit
-    Optional avd-assess commit SHA recorded in provenance metadata.
+    Optional avd-toolkit (standards/) commit SHA recorded in provenance metadata.
 .PARAMETER PredicatesSha256
     Optional SHA-256 digest of benchmark predicates recorded in provenance metadata.
 .PARAMETER BatchId

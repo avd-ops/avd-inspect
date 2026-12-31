@@ -2,7 +2,7 @@
 
 <!-- Generated from script comment-based help. Edit the source script help and regenerate. -->
 
-Exports C31 (avd-networking-outputs/v1) from an avd-current-state collector package or Resource Graph rows.
+Exports C31 (avd-networking-outputs/v1) from an avd-inspect collector package or Resource Graph rows.
 
 Reads rebuild/resources/*.json from a collector package (or -Rows directly for offline tests) and emits a redacted C31 avd-networking-outputs/v1 document for Azure Firewall, 3rd-party NVA, VPN, and ExpressRoute hubs.
 

@@ -43,7 +43,7 @@ jobs:
     environment: avd-reader
     timeout-minutes: 45
     env:
-      AVD_CURRENT_STATE_COMMIT: 0000000000000000000000000000000000000000
+      AVD_INSPECT_COMMIT: 0000000000000000000000000000000000000000
       AVD_ENVIRONMENT: ${{ vars.AVD_ENVIRONMENT }}
     steps:
       - name: Health check (the repository is private)
@@ -77,20 +77,20 @@ jobs:
               echo "## Status dashboard skipped: the reader isn't set up"
               echo
               echo "Missing repository variables:$missing."
-              echo "Set up avd-ops-reader (avd-current-state docs/reader-identity.md), then set the variables above."
+              echo "Set up avd-ops-reader (avd-inspect docs/reader-identity.md), then set the variables above."
             } >> "$GITHUB_STEP_SUMMARY"
             echo "STATUS_CONFIGURED=false" >> "$GITHUB_ENV"
           else
             echo "STATUS_CONFIGURED=true" >> "$GITHUB_ENV"
           fi
 
-      - name: Check out avd-current-state at the reviewed commit
+      - name: Check out avd-inspect at the reviewed commit
         if: env.STATUS_CONFIGURED == 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
-          repository: avd-ops/avd-current-state
-          ref: ${{ env.AVD_CURRENT_STATE_COMMIT }}
-          path: avd-current-state
+          repository: avd-ops/avd-inspect
+          ref: ${{ env.AVD_INSPECT_COMMIT }}
+          path: avd-inspect
           persist-credentials: false
 
       - name: Sign in as avd-ops-reader (federated, no secret)
@@ -105,7 +105,7 @@ jobs:
       - name: Check the reader holds nothing more than it should
         if: env.STATUS_CONFIGURED == 'true'
         shell: pwsh
-        working-directory: avd-current-state
+        working-directory: avd-inspect
         env:
           AVD_READER_CLIENT_ID: ${{ vars.AVD_READER_CLIENT_ID }}
         run: ./avd_ops_reader.ps1 -Mode Test
@@ -113,7 +113,7 @@ jobs:
       - name: Collect and build redacted C11, C21 and HTML/Markdown status dashboard
         if: env.STATUS_CONFIGURED == 'true'
         shell: pwsh
-        working-directory: avd-current-state
+        working-directory: avd-inspect
         env:
           AVD_FACTS_KEY_B64: ${{ secrets.AVD_FACTS_KEY_B64 }}
         run: |

@@ -2,7 +2,7 @@
 
 <#
 .SYNOPSIS
-    Unified front door for avd-current-state (docs/local-collector-spec.md section 4).
+    Unified front door for avd-inspect (docs/local-collector-spec.md section 4).
 .DESCRIPTION
     Dispatches to the right routine based on explicit arguments or local read-only signals:
     - collect  -> avd_current_state_collector.ps1

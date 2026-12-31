@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
     Generates offline As-Built documentation (HTML, Markdown, and editable Word .docx) from an
-    existing avd-current-state collector package.
+    existing avd-inspect collector package.
 
 .DESCRIPTION
     Reads a local collector output directory or .zip archive (zero live Azure or Microsoft Graph
@@ -19,7 +19,7 @@
     (MIT License, see LICENSE); not affiliated with the author's employer or Microsoft.
 
 .PARAMETER PackagePath
-    Path to an existing avd-current-state collector output directory or .zip archive.
+    Path to an existing avd-inspect collector output directory or .zip archive.
 
 .PARAMETER OutputPath
     Destination directory for generated report artifacts (and optional as-built.log).

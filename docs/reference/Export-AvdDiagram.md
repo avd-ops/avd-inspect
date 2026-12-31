@@ -2,7 +2,7 @@
 
 <!-- Generated from script comment-based help. Edit the source script help and regenerate. -->
 
-Generates offline AVD architecture diagrams (static SVG, editable Draw.io XML, Mermaid, and JSON report) from an existing avd-current-state collector package.
+Generates offline AVD architecture diagrams (static SVG, editable Draw.io XML, Mermaid, and JSON report) from an existing avd-inspect collector package.
 
 Reads a local collector output directory or .zip archive (zero live Azure or Microsoft Graph calls, zero external modules, zero JavaScript) and emits multi-view architecture diagrams: avd-logical, network-topology, and conditional estate-hierarchy. Defaults to -Mode Redacted (safe-by-default), projecting names onto deterministic HMAC-SHA256 pseudonyms matching C11 facts.json when -KeyPath is provided (or an ephemeral CSPRNG key when omitted) and enforcing a fail-closed redaction leak scanner over every output file and optional structured log. Use -Mode Unredacted explicitly for private unredacted diagrams. Read-only community tool. Provided as is, without warranty of any kind (MIT License, see LICENSE). Not affiliated with the author's employer or with Microsoft.
 
@@ -10,7 +10,7 @@ Reads a local collector output directory or .zip archive (zero live Azure or Mic
 
 | Parameter | Type | Required | Default | What it does |
 |---|---|---|---|---|
-| `-PackagePath` | string | yes |  | Path to an existing avd-current-state collector output directory or .zip archive. |
+| `-PackagePath` | string | yes |  | Path to an existing avd-inspect collector output directory or .zip archive. |
 | `-OutputPath` | string | no | `''` | Destination directory for generated diagram artifacts (and optional diagram.log). Defaults to '<PackagePath>\diagrams' for a directory package, or '<zip-dir>\<zip-name>-diagrams' for a .zip package. Never writes inside the script directory. |
 | `-Mode` | string | no | `'Redacted'` | Redaction mode: Redacted (default, safe for external/AI review) or Unredacted (private). |
 | `-KeyPath` | string | no | `''` | Path to an existing 32-byte+ base64 estate pseudonymization key (matching avd_current_state_facts.ps1) or a new key path when combined with -NewKey. Only valid with -Mode Redacted. |

@@ -3,7 +3,7 @@
 
 <#
 .SYNOPSIS
-Exports C31 (avd-networking-outputs/v1) from an avd-current-state collector package or Resource Graph rows.
+Exports C31 (avd-networking-outputs/v1) from an avd-inspect collector package or Resource Graph rows.
 
 .DESCRIPTION
 Reads rebuild/resources/*.json from a collector package (or -Rows directly for offline tests) and emits
