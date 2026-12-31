@@ -63,16 +63,13 @@ These hold in every AVD repo. The repo's own rules below and in CLAUDE.md add to
 
 ## The family
 
-- **avd-landing-zone** deploys and operates the AVD estate (Bicep, PowerShell). With
-  avd-current-state it is a self-contained pair that never depends on the layers above.
-- **avd-hcl** deploys and operates native AVD with Terraform and Packer (the enterprise HCL path alongside Bicep).
-- **avd-current-state** collects and validates what is deployed (facts, drift, reports).
-- **avd-assess** is the map and the dictionary: method, standards and the shared contracts.
-- **avd-second-brain** is the family knowledge base and reasoning; it never holds a write credential.
-- **avd-swarm** acts, only through plans a person approves; it changes together with the brain.
-- **avd-linecheck** is the end-user browser network check.
-- **avd-ops** is the front door: the website and docs at avd-ops.dev.
-- **avd-liquidware** is the optional Liquidware tier.
+Authoritative lifecycle states live in `avd-ops` [`lifecycle.json`](https://github.com/avd-ops/avd-ops/blob/main/lifecycle.json) (ADR 0084 consolidates the org to three active repositories, `avd-archive`, and archived read-only stubs):
+
+- **avd-ops** (active) is the front door: the website, KB, and centralized reusable CI workflows at avd-ops.dev.
+- **avd-inspect** (active) collects and validates what is deployed (standalone read-only PowerShell collector, validator, and `/interrogate/` portal; replaces archived `avd-current-state`).
+- **avd-toolkit** (active) is the unified toolkit monorepo holding `standards/`, `deploy/`, `benchmark/`, `workbench/`, and `portals/`.
+- **avd-current-state**, **avd-assess**, **avd-benchmark**, **avd-landing-zone**, and **avd-swarm** are **archived** read-only stubs (consolidated into `avd-inspect` and `avd-toolkit`).
+- **avd-archive**, **avd-hcl**, **avd-second-brain**, **avd-remediate**, **avd-linecheck**, **avd-aws**, **avd-gcp**, and **avd-servicenow** are **archived** read-only references (do not open PRs against archived repositories). The optional Liquidware partner tier moved out of the org to `nickprignano/lw-automation`.
 
 ## This repo
 

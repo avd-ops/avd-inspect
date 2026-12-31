@@ -1,8 +1,8 @@
 # AVD Inspect (`avd-inspect`)
 
-Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop (formerly `avd-current-state`).
+Part of [avd-ops](https://avd-ops.dev/), the open toolkit for Azure Virtual Desktop.
 
-Read-only PowerShell tooling for Azure Virtual Desktop (AVD) and Windows 365 environments
+Read-only PowerShell tooling (formerly `avd-current-state`) for Azure Virtual Desktop (AVD) and Windows 365 environments
 (**Azure Commercial verified; Azure US Government Preview**). The collector and validator read
 configuration through Azure Resource Manager, Azure Resource Graph, and optional read-only
 Microsoft Graph endpoints, and write nothing to your cloud estate. Their redacted `C11` facts
