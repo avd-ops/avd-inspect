@@ -11,14 +11,19 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
   - Document and treat `-Cloud usgov` explicitly as Preview until live US Government validation completes.
   - Replace the GitHub Pages root redirect stub behavior with the consolidated portal redirect posture.
 
+## [1.8.0] - 2026-12-31
+
 ### Added
 
+- Standalone `avd-ops/avd-inspect` repository cutover (ADR 0084) with GitHub Pages upstream publishing for `avd-ops.app` and `ds-v3.1.3` asset alignment (#3, #4, #6).
 - Single-source root `VERSION` file consumed by `avd_current_state_collector.ps1`, `avd_current_state_facts.ps1`, `avd_deployment_validator.ps1`, and `avd_current_state_drift.ps1`, plus `tests/Version.Tests.ps1`.
 - Reference documentation (`docs/reference/*.md`) for all 15 top-level PowerShell scripts and automatic discovery in `.github/workflows/hygiene.yml`.
 - GitHub community profile files (`CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/bug_report.yml`, `.github/ISSUE_TEMPLATE/feature_request.yml`, and `.github/PULL_REQUEST_TEMPLATE.md`).
 
 ### Changed
 
+- Renamed Interrogate portal UI and links to Design Intake (`/intake/`) (#5) and enabled centralized HTML SRI hygiene checks (#7).
+- Hardened `.github/workflows/release-inspect.yml` (R3): removed unpinned Pester and portal test installs from the attesting release job in favor of verifying green required `main` CI check-runs on `$GITHUB_SHA`, added `VERSION`-to-tag parity check, and added `timeout-minutes: 20`.
 - Updated `.github/workflows/release-local.yml` to `Release toolkit` with $0/mo unsigned-with-attestation releases (removed `azure/artifact-signing-action`, scoped `id-token: write` to the attestation job only, added `retention-days: 14` on `upload-artifact`, and added `--prerelease` handling for prerelease tags).
 - Replaced remaining retired disclaimer wording in repo-owned scripts, docs, portal files, and tests with `profiles.readonly` wording aligned with `site/assets/disclaimer.json`.
 - Updated `README.md` Quickstart to use pinned Release ZIP downloads with `gh attestation verify` and SHA-256 verification, fixed all 37 box-drawing mojibake lines, removed archived repo promotions in favor of active `avd-swarm` and `avd-benchmark`, clarified Hero vs. Secondary/Preview features, and documented optional `Microsoft.Graph.Authentication` read-only scopes and `az` CLI prerequisites.
@@ -29,6 +34,7 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
 
 ### Fixed
 
+- Fixed empty ARM list unrolling, Private Endpoint fallback, `StandardV2` tier handling, and diagram host deduplication (#8).
 - Fixed CodeQL `js/incomplete-multi-character-sanitization` alert in `tests/portal/site.test.mjs` without weakening assertions.
 
 ## [1.7.0] - 2026-12-28

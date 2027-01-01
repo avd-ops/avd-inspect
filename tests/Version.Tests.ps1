@@ -37,3 +37,24 @@ Describe 'Single-source toolkit version' {
     $builder | Should -Match "'VERSION'"
   }
 }
+
+Describe 'Release workflow supply-chain hardening (R3)' {
+  BeforeAll {
+    $script:wfPath = Join-Path $script:root '.github/workflows/release-inspect.yml'
+    $script:wf = Get-Content -LiteralPath $script:wfPath -Raw
+  }
+
+  It 'sets timeout-minutes and avoids external package installs in the attesting job' {
+    $script:wf | Should -Match '(?m)^\s+timeout-minutes:\s*\d+'
+    $script:wf | Should -Not -Match 'Install-Module'
+    $script:wf | Should -Not -Match 'pip\s+install'
+    $script:wf | Should -Not -Match 'npm\s+install'
+    $script:wf | Should -Not -Match '-SkipPublisherCheck'
+  }
+
+  It 'checks VERSION parity, verifies green check-runs on GITHUB_SHA, and SHA-pins attestation' {
+    $script:wf | Should -Match '\$\{TAG#v\}'
+    $script:wf | Should -Match 'commits/\$GITHUB_SHA/check-runs'
+    $script:wf | Should -Match 'actions/attest-build-provenance@[0-9a-f]{40}'
+  }
+}
