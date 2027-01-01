@@ -15,7 +15,9 @@ jobs:
   release:
     name: Build, verify, attest, and publish avd-inspect
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
+      checks: read
       contents: write
       id-token: write
       attestations: write
@@ -32,27 +34,59 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify strict 3-part SemVer tag and main ancestry
+      - name: Verify strict 3-part SemVer tag, VERSION parity, and main ancestry
         env:
           TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "RESULT FAIL $TAG is not strict 3-part SemVer (vMAJOR.MINOR.PATCH)"; exit 1; }
+          FILE_VERSION="$(tr -d '\r\n ' < VERSION)"
+          [[ "$FILE_VERSION" == "${TAG#v}" ]] || { echo "RESULT FAIL VERSION ($FILE_VERSION) does not match tag $TAG"; exit 1; }
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "RESULT FAIL $TAG is not an ancestor of origin/main"; exit 1; }
-          echo "RESULT PASS $TAG is a valid 3-part SemVer tag on origin/main"
+          echo "RESULT PASS $TAG matches VERSION and is a valid 3-part SemVer tag on origin/main"
 
-      - name: Run offline read-only guard, portal, and disclaimer checks (--no-cache)
-        shell: pwsh
+      - name: Verify green main CI checks on tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
         run: |
-          $ErrorActionPreference = 'Stop'
-          node --no-compilation-cache scripts/sync-disclaimer.mjs --check
-          if ($LASTEXITCODE -ne 0) { throw "sync-disclaimer --check failed ($LASTEXITCODE)" }
-          node --no-compilation-cache --test "tests/portal/*.test.mjs"
-          if ($LASTEXITCODE -ne 0) { throw "portal node tests failed ($LASTEXITCODE)" }
-          Install-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99 -Scope CurrentUser -Force -SkipPublisherCheck
-          Import-Module Pester -MinimumVersion 5.5.0 -MaximumVersion 5.99.99
-          Invoke-Pester -Path ./tests/ReadOnlyGuard.Tests.ps1, ./tests/LocalCollector.Tests.ps1 -CI -Output Detailed
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GH_REPO/commits/$GITHUB_SHA/check-runs" > /tmp/check-runs.json
+          python3 - <<'PY'
+          import json, os, sys
+          required = [
+              "Facts snapshot analysis + tests",
+              "Tests on Windows (PowerShell 7)",
+              "Vendored standards digests and PINS.json match",
+              "Assessment portal engine + page",
+              "Landing zone parameter pin integrity (offline)",
+              "gitleaks",
+          ]
+          pages = json.loads(open("/tmp/check-runs.json", encoding="utf-8").read())
+          runs = [r for page in pages for r in page.get("check_runs", [])]
+          passing = set()
+          for r in runs:
+              app_slug = (r.get("app") or {}).get("slug")
+              if (
+                  r.get("status") == "completed"
+                  and r.get("conclusion") == "success"
+                  and app_slug == "github-actions"
+              ):
+                  passing.add(r.get("name"))
+          missing = [name for name in required if name not in passing]
+          if missing:
+              sys.exit(
+                  f"RESULT FAIL required main CI check(s) not green on {os.environ['GITHUB_SHA']}: "
+                  + ", ".join(missing)
+              )
+          print(f"RESULT PASS all {len(required)} required main CI checks green on {os.environ['GITHUB_SHA']}")
+          PY
+
+      - name: Run zero-install disclaimer parity check (--no-cache)
+        shell: bash
+        run: node --no-compilation-cache scripts/sync-disclaimer.mjs --check
 
       - name: Build local collector, allowlist release ZIP, and verify profiles.readonly
         env:
