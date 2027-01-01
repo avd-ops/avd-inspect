@@ -11,6 +11,12 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
   - Document and treat `-Cloud usgov` explicitly as Preview until live US Government validation completes.
   - Replace the GitHub Pages root redirect stub behavior with the consolidated portal redirect posture.
 
+## [1.8.1] - 2026-12-31
+
+### Fixed
+
+- Escape literal `$0` in `.github/workflows/release-inspect.yml` release-notes heredoc so bash does not expand `$0` to the temporary runner script UUID path and trigger the release-notes leak scanner.
+
 ## [1.8.0] - 2026-12-31
 
 ### Added
