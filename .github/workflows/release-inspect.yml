@@ -119,7 +119,7 @@ jobs:
           set -euo pipefail
           ZIP_NAME="avd-inspect-$TAG.zip"
           cat > release-notes.md <<EOF
-          Release artifacts are **unsigned, SLSA/provenance-attested (\`$0/mo\`)** with SHA-256 checksums and an embedded \`profiles.readonly\` notice (\`NOTICE.md\` / \`DISCLAIMER.txt\`).
+          Release artifacts are **unsigned, SLSA/provenance-attested (\`\$0/mo\`)** with SHA-256 checksums and an embedded \`profiles.readonly\` notice (\`NOTICE.md\` / \`DISCLAIMER.txt\`).
 
           Verify provenance before extracting:
           \`\`\`bash

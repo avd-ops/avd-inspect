@@ -57,4 +57,9 @@ Describe 'Release workflow supply-chain hardening (R3)' {
     $script:wf | Should -Match 'commits/\$GITHUB_SHA/check-runs'
     $script:wf | Should -Match 'actions/attest-build-provenance@[0-9a-f]{40}'
   }
+
+  It 'escapes literal $0 in the release-notes heredoc so bash does not expand runner script path' {
+    $script:wf | Should -Not -Match '(?<!\\)\$0/mo'
+    $script:wf | Should -Match '\\\$0/mo'
+  }
 }
