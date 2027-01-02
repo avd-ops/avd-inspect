@@ -11,6 +11,17 @@ All notable changes, in the format of [Keep a Changelog](https://keepachangelog.
   - Document and treat `-Cloud usgov` explicitly as Preview until live US Government validation completes.
   - Replace the GitHub Pages root redirect stub behavior with the consolidated portal redirect posture.
 
+## [1.9.0] - 2027-01-02
+
+### Added
+
+- Reproducible `scripts/sync-interrogation-pack.mjs` pack sync helper and end-to-end `C11 -> C19 v2 -> C21` golden conformance scenarios (`tests/portal/fixtures/golden-c11-c19-scenarios.json`) aligned with ADR 0087 Phase 2 Track B (#13).
+
+### Changed
+
+- Re-pinned vendored `assess/`, `checks/`, `contracts/`, and `standards/` interrogation pack and pricing catalog snapshots to `avd-toolkit` commit `890767b5` and repointed the Design Intake parity probe (#13).
+- Bumped `reusable-hygiene.yml` SHA pin to `avd-ops#617` (#12) and added a 3-day Dependabot cooldown across ecosystems (#11).
+
 ## [1.8.1] - 2026-12-31
 
 ### Fixed
