@@ -190,6 +190,7 @@ jobs:
 
       - name: Engine, page, and notice tests
         run: |
+          node scripts/sync-interrogation-pack.mjs --check
           node --test "tests/portal/*.test.mjs"
           node scripts/sync-disclaimer.mjs --check
           node scripts/verify-release-notice.mjs

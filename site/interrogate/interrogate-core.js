@@ -59,8 +59,22 @@
     cloudOnlyServiceEnabled: 'sub',
     sharesBoundaryWithStandard: 'sub',
     endpointPosture: 'sub',
+    subscriptionTopology: 'sub',
+    metadataLocation: 'sub',
+    metadataScope: 'sub',
+    gatewayPrivateLinkRequired: 'sub',
     poolType: 'hp',
     hostPlacement: 'hp',
+    placementTarget: 'hp',
+    osFamily: 'hp',
+    sessionHostConfigEnabled: 'hp',
+    azureLocalBuildSupported: 'hp',
+    diskSku: 'hp',
+    hostVcpu: 'hp',
+    gpuRequired: 'hp',
+    multiSessionRequired: 'hp',
+    needsLocalAdmin: 'hp',
+    strict1to1Isolation: 'hp',
     maxSessionLimit: 'hp',
     gpuVendor: 'hp',
     estimatedHosts: 'hp',
@@ -79,7 +93,9 @@
     'external-contractor': { poolType: 'pooled', gpuVendor: 'none' },
     'external-customer': { poolType: 'pooled', gpuVendor: 'none' },
     'legacy-app': { poolType: 'personal', appMultiSessionCompat: 'incompatible' },
-    'regulated-data': { isolationClass: 'regulated-itar-cui' }
+    'app-near-data': {},
+    'regulated-data': { isolationClass: 'regulated-itar-cui' },
+    'temporary-workforce': {}
   };
 
   const VALID_USE_CASE_IDS = [
@@ -1405,7 +1421,7 @@
         }
         if (hp.hostPlacement) {
           const pl = String(hp.hostPlacement).toLowerCase();
-          if (pl === 'azure' || pl === 'azure-local') hSlots['hp.hostPlacement'] = makeObservedSlot(pl);
+          if (pl === 'azure' || pl === 'azure-local' || pl === 'avd-hybrid') hSlots['hp.hostPlacement'] = makeObservedSlot(pl);
         }
         if (typeof hp.maxSessionLimit === 'number') hSlots['hp.maxSessionLimit'] = makeObservedSlot(hp.maxSessionLimit);
         const sh = hp.sessionHosts;
@@ -2305,8 +2321,41 @@
     const hostAgents = [];
     let identityConstraints = o.identityConstraints || 'undecided';
     let cloud = o.cloud || '';
-    const validScopeFields = ['isolationClass', 'availabilityClass', 'legacyAuthRequired', 'infraPosture', 'licenseTier', 'licenseSku'];
-    const validScopeSet = new Set(validScopeFields);
+    const validV1ScopeFields = ['isolationClass', 'availabilityClass', 'legacyAuthRequired', 'infraPosture', 'licenseTier', 'licenseSku'];
+    const validScopeFields = [
+      'isolationClass',
+      'availabilityClass',
+      'legacyAuthRequired',
+      'infraPosture',
+      'licenseTier',
+      'licenseSku',
+      'connectivity',
+      'hostPlacement',
+      'placementTarget',
+      'poolType',
+      'subscriptionTopology',
+      'endpointPosture',
+      'gpuVendor',
+      'maxSessionLimit',
+      'mediaTier',
+      'diskSku',
+      'osFamily',
+      'metadataLocation',
+      'metadataScope',
+      'gatewayPrivateLinkRequired',
+      'gpuRequired',
+      'hostVcpu',
+      'multiSessionRequired',
+      'needsLocalAdmin',
+      'strict1to1Isolation',
+      'azureLocalBuildSupported',
+      'sessionHostConfigEnabled',
+      'appMultiSessionCompat',
+      'desktopOfficeDeployed',
+      'hasWindowsClientAddOn'
+    ];
+    const activeScopeFields = version === 'v1' ? validV1ScopeFields : validScopeFields;
+    const validScopeSet = new Set(activeScopeFields);
     const scopeRe = version === 'v1' ? STRICT_V1_SCOPE_RE : SCOPE_V2_RE;
 
     for (const d of (bundle.decisions || [])) {
@@ -2365,7 +2414,7 @@
       workingHours: wh
     };
     if (cloud) intake.cloud = cloud;
-    for (const k of validScopeFields) if (top[k] !== undefined) intake[k] = top[k];
+    for (const k of activeScopeFields) if (top[k] !== undefined) intake[k] = top[k];
     if (hostAgents.length) intake.hostAgents = hostAgents;
     const declList = Object.values(scopeDecls);
     if (declList.length) intake.scopeDeclarations = declList;

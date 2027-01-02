@@ -72,7 +72,9 @@ test('Gate 1: vendored pack & catalog match external SHA-256, lock/pin parity, L
   assert.equal(PACK_ASSESS_COMMIT, contractsPins.commit, 'PACK_ASSESS_COMMIT must match contracts/PINS.json commit');
   assert.equal(contractsPins.release, 'v5.12.0');
   assert.equal(PACK_ASSESS_COMMIT, '8d7ff694aa35e78b3f877d75eb81787ad004546e');
-  assert.equal(PACK_SHA256, '5dc919379468b951d1ce6d9a113bd4711baf5298b066451cb9e2a4d4d7d45388');
+  assert.equal(PACK_SHA256, '22e27d69de3726db9fd4f73649ee45670a3fa954189e6c6bc8997aad33654f34');
+  assert.equal(CATALOG_SHA256, 'd1922d1f7a0adadec09c692ad9471318a6c5aa8c334d6d09644a5c8cc2ec394c');
+  assert.equal(CATALOG_PRICED_AT_UTC, '2026-12-28T00:00:00Z');
 
   // Gate 1 pricing catalog byte-identical parity across snapshot, lock, pin, and data payload.
   const catBytes = readBytes('site/interrogate/pricing-catalog.snapshot.json');
@@ -280,12 +282,13 @@ test('Gate 7 & 11: joint cross-cohort aggregate rules and three-valued cost guar
   assert.equal(ig.evaluateAggregateRule(byId['stamp-host-ceiling'], byId['stamp-host-ceiling'].positiveFixture), 'conditional');
 
   const snap = pack.retailRateSnapshot;
-  const v1 = ig.evaluateCostGuard(snap, '2026-12-23', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [195, 5]);
+  const v1 = ig.evaluateCostGuard(snap, '2026-12-29', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [195, 5]);
   assert.deepEqual(v1, { outcome: 'positive', deltaCompMo: 205.04, deltaStorMo: 0 });
-  const tiny = ig.evaluateCostGuard(snap, '2026-12-23', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [198, 2]);
+  const tiny = ig.evaluateCostGuard(snap, '2026-12-29', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [198, 2]);
   assert.deepEqual(tiny, { outcome: 'positive', deltaCompMo: 205.04, deltaStorMo: 4.52 });
-  assert.equal(ig.evaluateCostGuard(snap, '2026-12-23', 'pooled-to-pooled', 7, 9, 0, 'v2-ssd', 200, [195, 5]).outcome, 'unknown');
+  assert.equal(ig.evaluateCostGuard(snap, '2026-12-29', 'pooled-to-pooled', 7, 9, 0, 'v2-ssd', 200, [195, 5]).outcome, 'unknown');
   assert.equal(ig.evaluateCostGuard(snap, '2027-06-01', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [195, 5]).outcome, 'unknown');
+  assert.deepEqual(ig.evaluateCostGuard(snap, '2026-12-27', 'pooled-to-pooled', 7, 9, 0, 'v1-premium', 200, [195, 5]), { outcome: 'unknown', deltaCompMo: null, deltaStorMo: null });
 });
 
 test('Gate 8: RFC 8785 JCS canonicalization vectors, NFC collision rejection, and designFingerprint / assessmentScopeDigest golden vectors', async () => {
@@ -739,7 +742,7 @@ test('Gate 14: Python-to-JS golden conformance transcripts (T1-T6) match byte fo
     },
     answers: t4In.answers,
     subsetSplits: { 'q-app-multisession-compat': 25 },
-    nowIso: '2026-12-24'
+    nowIso: '2026-12-29'
   });
   assert.deepEqual(
     splitCollisionOut.bundle.cohorts.map((c) => c.cohortId),
@@ -747,8 +750,132 @@ test('Gate 14: Python-to-JS golden conformance transcripts (T1-T6) match byte fo
     'Mode A breakProbe split must skip existing cohortId hp-00000002 and preloaded hp-00000003'
   );
 
-  // Live Python tools/interrogate.py cross-check when sibling avd-assess repo is present locally.
-  const pyTool = join(root, '..', 'avd-assess', 'tools', 'interrogate.py');
+  // Golden C11 -> C19 v2 scenarios offline JS verification + Draft 2020-12 schema check
+  const goldenDoc = JSON.parse(read('tests/portal/fixtures/golden-c11-c19-scenarios.json'));
+  assert.equal(goldenDoc.schema, 'avd-golden-c11-c19-scenarios/v1');
+  assert.equal(goldenDoc.packSha256, `sha256:${PACK_SHA256}`, 'golden-c11-c19-scenarios.json packSha256 must match PACK_SHA256');
+  assert.equal(goldenDoc.scenarios.length, 3, 'Expected 3 golden C11 -> C19 v2 scenarios');
+  const goldenOutputs = [];
+  for (const sc of goldenDoc.scenarios) {
+    const gOut = await ig.runInterrogationSession({
+      pack,
+      packSha256: PACK_SHA256,
+      preflight: mkPreflight(sc.preflight),
+      estateId: sc.estateId,
+      cohortId: sc.cohortId,
+      stampId: sc.stampId,
+      cohortUsers: sc.cohortUsers,
+      personaIds: sc.personaIds || [],
+      c11Snapshot: sc.c11Snapshot,
+      answers: sc.answers,
+      nowIso: sc.nowIso
+    });
+    assert.equal(ig.jcsDumps(gOut.bundle), ig.jcsDumps(sc.expectedBundle), `Golden ${sc.id} bundle`);
+    const gIntake = ig.buildIntakeFromBundle(gOut.bundle, {
+      estate: sc.estateId,
+      answeredOn: sc.nowIso,
+      version: 'v2',
+      residencyRequired: Boolean(sc.residencyRequired),
+      residencyRegions: sc.residencyRegions || [],
+      preferredRegions: sc.preferredRegions || [],
+      existingHub: sc.existingHub || 'none',
+      useCases: sc.personaIds || [],
+      cloud: sc.preflight.cloud
+    });
+    assert.equal(ig.jcsDumps(gIntake), ig.jcsDumps(sc.expectedIntake), `Golden ${sc.id} intake`);
+    goldenOutputs.push({ id: sc.id, bundle: gOut.bundle, intake: gIntake });
+  }
+
+  // Validate golden bundles & intakes against vendored Draft 2020-12 schemas
+  const pyExeSchema = process.platform === 'win32' ? 'py' : 'python3';
+  const pyArgsSchema = process.platform === 'win32' ? ['-3', '-c'] : ['-c'];
+  const schemaProc = spawnSync(
+    pyExeSchema,
+    [
+      ...pyArgsSchema,
+      [
+        'import json, sys, jsonschema',
+        'vb = jsonschema.Draft202012Validator(json.loads(open(sys.argv[1], encoding="utf-8").read()))',
+        'vi = jsonschema.Draft202012Validator(json.loads(open(sys.argv[2], encoding="utf-8").read()))',
+        'items = json.loads(sys.stdin.read())',
+        '[vb.validate(x["bundle"]) for x in items]',
+        '[vi.validate(x["intake"]) for x in items]',
+        'print(f"validated {len(items)} golden scenarios")'
+      ].join('\n'),
+      join(root, 'contracts/interrogation-bundle-v2.schema.json'),
+      join(root, 'contracts/intake-v2.schema.json')
+    ],
+    { input: JSON.stringify(goldenOutputs), encoding: 'utf8' }
+  );
+  assert.equal(schemaProc.status, 0, `Golden Draft202012Validator failed: ${schemaProc.stderr || schemaProc.stdout}`);
+  assert.match(schemaProc.stdout, /validated 3 golden scenarios/);
+
+  // Zero stale sibling avd-assess repo paths in tests/portal/
+  const staleSiblingRe = new RegExp(`\\.\\.[\\\\/]avd-${'assess'}|,\\s*['"]avd-${'assess'}['"]`);
+  for (const name of readdirSync(join(root, 'tests/portal'))) {
+    if (!name.endsWith('.mjs')) continue;
+    const src = read(`tests/portal/${name}`);
+    assert.doesNotMatch(src, staleSiblingRe, `tests/portal/${name} must not reference stale sibling avd-assess path`);
+  }
+
+  // Verify C11 -> C19 v2 -> C21 round-trip via Get-AvdAssessment for all 3 golden scenarios when pwsh is available
+  const pwshCheck = spawnSync('pwsh', ['-NoProfile', '-Command', '$PSVersionTable.PSVersion.Major'], { encoding: 'utf8' });
+  if (pwshCheck.status === 0) {
+    const psScript = [
+      `Import-Module '${join(root, 'lib/AvdAssess.psm1').replace(/'/g, "''")}' -Force`,
+      `$method = Get-Content '${join(root, 'assess/method.json').replace(/'/g, "''")}' -Raw | ConvertFrom-Json`,
+      `$register = Get-Content '${join(root, 'contracts/fact-register.json').replace(/'/g, "''")}' -Raw | ConvertFrom-Json`,
+      `$gs = [Console]::In.ReadToEnd() | ConvertFrom-Json`,
+      `$reports = @()`,
+      `foreach ($sc in $gs) {`,
+      `  $snap = $sc.c11Snapshot`,
+      `  if (-not $snap.schema) { $snap | Add-Member -NotePropertyName schema -NotePropertyValue 'avd-current-state-facts/v1' -Force }`,
+      `  if (-not $snap.generatedUtc) { $snap | Add-Member -NotePropertyName generatedUtc -NotePropertyValue ($sc.nowIso + 'T00:00:00Z') -Force }`,
+      `  foreach ($sub in @($snap.subscriptions)) { $idx = 1; foreach ($sa in @($sub.storageAccounts)) { if (-not $sa.id) { $sa | Add-Member -NotePropertyName id -NotePropertyValue ('st-' + $idx.ToString('x8')) -Force }; $idx++ } }`,
+      `  $rep = Get-AvdAssessment -Method $method -MethodCommit ('ab'*20) -MethodSha256 ('cd'*32) -Register $register -Snapshot $snap -SnapshotSha256 ('12'*32) -Intake $sc.intake -IntakeSha256 ('ef'*32) -ProducerName 'avd_current_state_facts.ps1' -ProducerVersion '1.4.0' -GeneratedUtc ($sc.nowIso + 'T00:00:00Z')`,
+      `  $reports += $rep`,
+      `}`,
+      `$reports | ConvertTo-Json -Depth 20 -Compress`
+    ].join('\n');
+    const c21Input = goldenDoc.scenarios.map((sc, i) => ({
+      c11Snapshot: sc.c11Snapshot,
+      nowIso: sc.nowIso,
+      intake: goldenOutputs[i].intake
+    }));
+    const pwshProc = spawnSync('pwsh', ['-NoProfile', '-Command', psScript], {
+      input: JSON.stringify(c21Input),
+      encoding: 'utf8'
+    });
+    assert.equal(pwshProc.status, 0, `C11 -> C19 v2 -> C21 Get-AvdAssessment failed: ${pwshProc.stderr || pwshProc.stdout}`);
+    const c21ValProc = spawnSync(
+      pyExeSchema,
+      [
+        ...pyArgsSchema,
+        [
+          'import json, sys, jsonschema',
+          'v = jsonschema.Draft202012Validator(json.loads(open(sys.argv[1], encoding="utf-8").read()))',
+          'reps = json.loads(sys.stdin.read())',
+          'assert len(reps) == 3',
+          '[v.validate(r) for r in reps]',
+          'print(f"validated {len(reps)} C21 reports")'
+        ].join('\n'),
+        join(root, 'contracts/assessment.schema.json')
+      ],
+      { input: pwshProc.stdout, encoding: 'utf8' }
+    );
+    assert.equal(c21ValProc.status, 0, `C21 schema validation failed: ${c21ValProc.stderr || c21ValProc.stdout}`);
+    assert.match(c21ValProc.stdout, /validated 3 C21 reports/);
+  }
+
+  // Live Python standards/tools/interrogate.py cross-check when sibling avd-toolkit (or AVD_TOOLKIT_ROOT) is present locally.
+  const toolkitRoot = process.env.AVD_TOOLKIT_ROOT
+    ? process.env.AVD_TOOLKIT_ROOT
+    : join(root, '..', 'avd-toolkit');
+  const pyToolsDir = join(toolkitRoot, 'standards', 'tools');
+  const pyTool = join(pyToolsDir, 'interrogate.py');
+  if (process.env.AVD_TOOLKIT_ROOT && !existsSync(pyTool)) {
+    assert.fail(`AVD_TOOLKIT_ROOT is set (${toolkitRoot}) but ${pyTool} does not exist`);
+  }
   if (existsSync(pyTool)) {
     const pyBin = process.platform === 'win32' ? 'py' : 'python3';
     const pyArgs = process.platform === 'win32' ? ['-3', '-c'] : ['-c'];
@@ -758,18 +885,80 @@ test('Gate 14: Python-to-JS golden conformance transcripts (T1-T6) match byte fo
       'import interrogate',
       'pack = json.loads(open(sys.argv[2], encoding="utf-8").read())',
       'tx = json.loads(open(sys.argv[3], encoding="utf-8").read())',
-      't1 = [t for t in tx["transcripts"] if t["id"] == "t1-clean-sat-c11-preload"][0]["input"]',
-      'pf = interrogate.evaluate_preflight(cloud=t1["preflight"]["cloud"], isolation_class=t1["preflight"]["isolation"], offline=t1["preflight"]["offline"])',
-      'out = interrogate.run_interrogation_session(pack=pack, pack_sha256=sys.argv[4], preflight=pf, estate_id=t1["estateId"], cohort_id=t1["cohortId"], stamp_id=t1["stampId"], cohort_users=t1["cohortUsers"], persona_ids=t1["personaIds"], c11_snapshot=t1["c11Snapshot"], answers=t1["answers"], now_iso=t1["nowIso"])',
-      'print(interrogate.jcs_dumps(out["bundle"]))'
-    ].join('; ');
+      'gs = json.loads(open(sys.argv[4], encoding="utf-8").read())',
+      'pack_sha = sys.argv[5]',
+      'by_id = {t["id"]: t for t in tx["transcripts"]}',
+      'res = {"transcripts": {}, "golden": {}}',
+      't1 = by_id["t1-clean-sat-c11-preload"]["input"]',
+      'pf1 = interrogate.evaluate_preflight(cloud=t1["preflight"]["cloud"], isolation_class=t1["preflight"]["isolation"], offline=t1["preflight"]["offline"])',
+      'o1 = interrogate.run_interrogation_session(pack=pack, pack_sha256=pack_sha, preflight=pf1, estate_id=t1["estateId"], cohort_id=t1["cohortId"], stamp_id=t1["stampId"], cohort_users=t1["cohortUsers"], persona_ids=t1["personaIds"], c11_snapshot=t1["c11Snapshot"], answers=t1["answers"], now_iso=t1["nowIso"])',
+      'i1 = interrogate.build_intake_from_bundle(o1["bundle"], estate=t1["estateId"], answered_on=t1["nowIso"], version="v2", use_cases=t1["personaIds"], cloud=t1["preflight"]["cloud"])',
+      'res["transcripts"]["t1"] = {"bundle": o1["bundle"], "intake": i1}',
+      't2 = by_id["t2-unsat-conflict-f3-office"]',
+      'doms2 = interrogate.build_domains_from_pack(pack)',
+      'rules2 = interrogate.build_local_constraints_from_pack(pack, include_soft=False)',
+      'c2 = [(k, v) for k, v in t2["solverInput"]["cOrdered"]]',
+      'sat2, _ = interrogate.exists_completion(doms2, rules2, {}, dict(c2))',
+      '_, mus2 = interrogate.quick_xplain(doms2, rules2, {}, c2)',
+      '_, mcs2 = interrogate.fast_diag(doms2, rules2, {}, c2)',
+      'mcs_keys2 = {k for k, _ in mcs2}',
+      'rem2 = {k: v for k, v in c2 if k not in mcs_keys2}',
+      'rep_st2, reps2 = interrogate.propose_replacement_repairs(doms2, rules2, {}, rem2, [k for k, _ in mcs2])',
+      't2s = t2["sessionInput"]',
+      'pf2 = interrogate.evaluate_preflight(cloud=t2s["preflight"]["cloud"], isolation_class=t2s["preflight"]["isolation"], offline=t2s["preflight"]["offline"])',
+      'o2 = interrogate.run_interrogation_session(pack=pack, pack_sha256=pack_sha, preflight=pf2, estate_id=t2s["estateId"], cohort_id=t2s["cohortId"], stamp_id=t2s["stampId"], cohort_users=t2s["cohortUsers"], confirmed_proposals=t2s["confirmedProposals"], answers=t2s["answers"], now_iso=t2s["nowIso"])',
+      'res["transcripts"]["t2"] = {"satStatus": sat2, "mus": [list(x) for x in mus2], "mcs": [list(x) for x in mcs2], "repairStatus": rep_st2, "repairs": reps2, "bundle": o2["bundle"]}',
+      't3 = by_id["t3-k3-epistemic-blockers"]["input"]',
+      'pf3 = interrogate.evaluate_preflight(cloud=t3["preflight"]["cloud"], isolation_class=t3["preflight"]["isolation"], offline=t3["preflight"]["offline"])',
+      'o3 = interrogate.run_interrogation_session(pack=pack, pack_sha256=pack_sha, preflight=pf3, estate_id=t3["estateId"], cohort_id=t3["cohortId"], stamp_id=t3["stampId"], cohort_users=t3["cohortUsers"], answers=t3["answers"], now_iso=t3["nowIso"])',
+      'res["transcripts"]["t3"] = {"bundle": o3["bundle"]}',
+      't4 = by_id["t4-small-cohort-suppression-and-v1-refusal"]',
+      't4i = t4["input"]',
+      'pf4 = interrogate.evaluate_preflight(cloud=t4i["preflight"]["cloud"], isolation_class=t4i["preflight"]["isolation"], offline=t4i["preflight"]["offline"])',
+      'o4 = interrogate.run_interrogation_session(pack=pack, pack_sha256=pack_sha, preflight=pf4, estate_id=t4i["estateId"], cohort_id=t4i["cohortId"], stamp_id=t4i["stampId"], cohort_users=t4i["cohortUsers"], answers=t4i["answers"], subset_splits=t4i["subsetSplits"], now_iso=t4i["nowIso"])',
+      'i4 = interrogate.build_intake_from_bundle(o4["bundle"], estate=t4i["estateId"], answered_on=t4i["nowIso"], version="v2", cloud=t4i["preflight"]["cloud"])',
+      'mc4 = t4["multiCohortInput"]',
+      'mco4 = interrogate.build_interrogation_bundle(status=mc4["status"], rule_set_sha256=pack_sha, cohorts=mc4["cohorts"], decisions=mc4["decisions"], conflicts=[], blockers=[], cost_guard_outcome=mc4["costGuardOutcome"])',
+      'res["transcripts"]["t4"] = {"bundle": o4["bundle"], "intake": i4, "multiCohortBundle": mco4}',
+      't5 = by_id["t5-cost-guard-three-valued"]',
+      'res["transcripts"]["t5"] = [list(interrogate.evaluate_cost_guard(pack["retailRateSnapshot"], *c["args"])) for c in t5["cases"]]',
+      't6 = by_id["t6-visible-waiver-projection-and-scope-routing"]["input"]',
+      'aw6 = interrogate.filter_active_waivers(t6["waivers"], t6["evaluationDate"])',
+      'b6 = interrogate.build_interrogation_bundle(status=t6["status"], rule_set_sha256=pack_sha, cohorts=t6["cohorts"], decisions=t6["decisions"], conflicts=[], blockers=[], cost_guard_outcome=t6["costGuardOutcome"], active_waivers=aw6)',
+      'i6 = interrogate.build_intake_from_bundle(b6, estate=t6["estateId"], answered_on=t6["evaluationDate"], version="v2", cloud="commercial")',
+      'res["transcripts"]["t6"] = {"bundle": b6, "intake": i6}',
+      'for sc in gs["scenarios"]:\n  pfg = interrogate.evaluate_preflight(cloud=sc["preflight"]["cloud"], isolation_class=sc["preflight"]["isolation"], offline=sc["preflight"]["offline"])\n  og = interrogate.run_interrogation_session(pack=pack, pack_sha256=pack_sha, preflight=pfg, estate_id=sc["estateId"], cohort_id=sc["cohortId"], stamp_id=sc["stampId"], cohort_users=sc["cohortUsers"], persona_ids=sc.get("personaIds") or [], c11_snapshot=sc["c11Snapshot"], answers=sc["answers"], now_iso=sc["nowIso"])\n  ig_out = interrogate.build_intake_from_bundle(og["bundle"], estate=sc["estateId"], answered_on=sc["nowIso"], version="v2", residency_required=bool(sc.get("residencyRequired")), residency_regions=sc.get("residencyRegions") or [], preferred_regions=sc.get("preferredRegions") or [], existing_hub=sc.get("existingHub") or "none", use_cases=sc.get("personaIds") or [], cloud=sc["preflight"]["cloud"])\n  res["golden"][sc["id"]] = {"bundle": og["bundle"], "intake": ig_out}',
+      'print(interrogate.jcs_dumps(res))'
+    ].join('\n');
     const proc = spawnSync(
       pyBin,
-      [...pyArgs, pyScript, join(root, '..', 'avd-assess', 'tools'), join(root, 'site/interrogate/interrogation-pack.json'), join(root, 'tests/portal/fixtures/interrogation-conformance-transcripts.json'), PACK_SHA256],
+      [...pyArgs, pyScript, pyToolsDir, join(root, 'site/interrogate/interrogation-pack.json'), join(root, 'tests/portal/fixtures/interrogation-conformance-transcripts.json'), join(root, 'tests/portal/fixtures/golden-c11-c19-scenarios.json'), PACK_SHA256],
       { encoding: 'utf8' }
     );
-    assert.equal(proc.status, 0, `Live Python tools/interrogate.py failed: ${proc.stderr || proc.stdout}`);
-    assert.equal(ig.jcsDumps(t1Out.bundle), proc.stdout.trim(), 'Live Python tools/interrogate.py T1 parity');
+    assert.equal(proc.status, 0, `Live Python standards/tools/interrogate.py failed: ${proc.stderr || proc.stdout}`);
+    const pyRes = JSON.parse(proc.stdout.trim());
+    assert.equal(ig.jcsDumps(t1Out.bundle), ig.jcsDumps(pyRes.transcripts.t1.bundle), 'Live Python T1 bundle parity');
+    assert.equal(ig.jcsDumps(t1Intake), ig.jcsDumps(pyRes.transcripts.t1.intake), 'Live Python T1 intake parity');
+    assert.equal(pyRes.transcripts.t2.satStatus, t2.expectedSolver.satStatus, 'Live Python T2 satStatus parity');
+    assert.deepEqual(pyRes.transcripts.t2.mus, t2.expectedSolver.mus, 'Live Python T2 MUS parity');
+    assert.deepEqual(pyRes.transcripts.t2.mcs, t2.expectedSolver.mcs, 'Live Python T2 MCS parity');
+    assert.equal(pyRes.transcripts.t2.repairStatus, t2.expectedSolver.repairStatus, 'Live Python T2 repairStatus parity');
+    assert.deepEqual(pyRes.transcripts.t2.repairs, t2.expectedSolver.repairs, 'Live Python T2 repairs parity');
+    assert.equal(ig.jcsDumps(t2Sout.bundle), ig.jcsDumps(pyRes.transcripts.t2.bundle), 'Live Python T2 bundle parity');
+    assert.equal(ig.jcsDumps(t3Out.bundle), ig.jcsDumps(pyRes.transcripts.t3.bundle), 'Live Python T3 bundle parity');
+    assert.equal(ig.jcsDumps(t4Out.bundle), ig.jcsDumps(pyRes.transcripts.t4.bundle), 'Live Python T4 bundle parity');
+    assert.equal(ig.jcsDumps(t4Int), ig.jcsDumps(pyRes.transcripts.t4.intake), 'Live Python T4 intake parity');
+    assert.equal(ig.jcsDumps(t4McOut), ig.jcsDumps(pyRes.transcripts.t4.multiCohortBundle), 'Live Python T4 multi-cohort parity');
+    for (let i = 0; i < t5.cases.length; i++) {
+      const cg = ig.evaluateCostGuard(pack.retailRateSnapshot, ...t5.cases[i].args);
+      assert.deepEqual([cg.outcome, cg.deltaCompMo, cg.deltaStorMo], pyRes.transcripts.t5[i], `Live Python T5 ${t5.cases[i].name} parity`);
+    }
+    assert.equal(ig.jcsDumps(t6Bundle), ig.jcsDumps(pyRes.transcripts.t6.bundle), 'Live Python T6 bundle parity');
+    assert.equal(ig.jcsDumps(t6Intake), ig.jcsDumps(pyRes.transcripts.t6.intake), 'Live Python T6 intake parity');
+    for (const go of goldenOutputs) {
+      assert.equal(ig.jcsDumps(go.bundle), ig.jcsDumps(pyRes.golden[go.id].bundle), `Live Python Golden ${go.id} bundle parity`);
+      assert.equal(ig.jcsDumps(go.intake), ig.jcsDumps(pyRes.golden[go.id].intake), `Live Python Golden ${go.id} intake parity`);
+    }
   }
 });
 
