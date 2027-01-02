@@ -7,7 +7,7 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  const CATALOG_SHA256 = 'de0b315f71cc8f07a250cec6534339ec63eaa51d3442852ad09b7509e478bfb1';
+  const CATALOG_SHA256 = 'd1922d1f7a0adadec09c692ad9471318a6c5aa8c334d6d09644a5c8cc2ec394c';
   const CATALOG_BYTES = 211761;
   const CATALOG_PRICED_AT_UTC = '2026-12-28T00:00:00Z';
   const SNAPSHOT_WARN_DAYS = 30;

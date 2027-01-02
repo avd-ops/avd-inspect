@@ -2,10 +2,10 @@
     "description": "Byte-identical vendored copies of standards method files (contract C20: method.json, index.json, map.json, endpoints.json) and its PowerShell bundle verifier, pinned against standards/MANIFEST.json (zero runtime coupling to avd-toolkit). Each must match the file at commit; `manifest` is the SHA-256 of the vendored datapackage.json (tests/Assess.Tests.ps1 checks the hashes and runs the verifier).",
     "source": "vendored://standards/MANIFEST.json",
     "upstream": "https://github.com/avd-ops/avd-toolkit#standards",
-    "standardsDigest": "32735626185ff3930e4c9104822cfe8047e67ccff21b8bb5283e63276641cea8",
+    "standardsDigest": "bc948eb0d79c4d1f626c8fd4dd3870b7fa740087d313522f4c6da0caf162a2c0",
     "commit": "8d7ff694aa35e78b3f877d75eb81787ad004546e",
     "release": "v5.12.0",
-    "manifest": "a9eef23f5e58958e0a0692a3871c0761c024fecbabd6b162ec0997679cb11ad9",
+    "manifest": "811d287d18a5a0bde4b4450cf30a316f179c90b56e0f0c9c9ae9d75295c69636",
     "files": {
         "method.json": "ed5d86cf696acb766ee04d57b778847487e33500ab2bdbd8f03a09b360716176",
         "index.json": "ff2cd2b5e0ee388d59f2e7d3d3d0e0c0babfad3882c35f41a551aab87a217736",
